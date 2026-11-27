@@ -268,15 +268,15 @@ nav button{font-size:8px}
 /* ================= DATA ================= */
 const SAVE_KEY='abyssalCore.v1';
 const SHAFTS=[
- {n:'Dirt Layer',c:'#c98a4e',ore:'#e8963a',rock:['#3b2819','#4a3322','#5c3f2a','#7a5636'],val:1,unlock:0,cs:1,dp:120},
- {n:'Basalt Seam',c:'#9aa6b0',ore:'#dfe6ea',rock:['#1f2226','#2a2e33','#363b41','#4b5158'],val:8,unlock:1000,cs:80,dp:950},
- {n:'Crystal Cavern',c:'#4fb0a5',ore:'#9fe3da',rock:['#172426','#1f3132','#283f3e','#356a63'],val:64,unlock:1e5,cs:6000,dp:3400},
- {n:'Magma Core',c:'#d9612b',ore:'#ffb000',rock:['#241010','#341612','#4a1f17','#8a2b19'],val:520,unlock:1e7,cs:5e5,dp:11800},
- {n:'Void Rift',c:'#9a6bd6',ore:'#c39cf0',rock:['#120d1c','#1b1429','#251b3a','#4a3478'],val:4500,unlock:2e9,cs:6e7,dp:29000},
- {n:'Ice Cavern',c:'#8fd0e8',ore:'#e8f8ff',rock:['#14222b','#1c3140','#274456','#5b8fb0'],val:4e4,unlock:6e11,cs:6e9,dp:52000,req:1},
- {n:'Ancient City',c:'#d4b062',ore:'#ffe08a',rock:['#241c10','#33281a','#463824','#8a7040'],val:4e5,unlock:3e14,cs:3e12,dp:90000,req:3}];
+ {n:'Dirt Layer',c:'#c98a4e',ore:'#e8963a',rock:['#3b2819','#4a3322','#5c3f2a','#7a5636'],val:100,unlock:0,cs:100,dp:120},
+ {n:'Basalt Seam',c:'#9aa6b0',ore:'#dfe6ea',rock:['#1f2226','#2a2e33','#363b41','#4b5158'],val:800,unlock:50000,cs:8000,dp:950},
+ {n:'Crystal Cavern',c:'#4fb0a5',ore:'#9fe3da',rock:['#172426','#1f3132','#283f3e','#356a63'],val:6400,unlock:5e6,cs:6e5,dp:3400},
+ {n:'Magma Core',c:'#d9612b',ore:'#ffb000',rock:['#241010','#341612','#4a1f17','#8a2b19'],val:52000,unlock:5e8,cs:5e7,dp:11800},
+ {n:'Void Rift',c:'#9a6bd6',ore:'#c39cf0',rock:['#120d1c','#1b1429','#251b3a','#4a3478'],val:450000,unlock:1e11,cs:6e9,dp:29000},
+ {n:'Ice Cavern',c:'#8fd0e8',ore:'#e8f8ff',rock:['#14222b','#1c3140','#274456','#5b8fb0'],val:4e6,unlock:3e13,cs:6e11,dp:52000,req:1},
+ {n:'Ancient City',c:'#d4b062',ore:'#ffe08a',rock:['#241c10','#33281a','#463824','#8a7040'],val:4e7,unlock:1.5e16,cs:3e14,dp:90000,req:3}];
 const NS=SHAFTS.length;
-const UPG={lv:{b:10,r:1.17,n:'Miners'},el:{b:25,r:1.36,n:'Elevator'},pr:{b:80,r:1.6,n:'Refinery'}};
+const UPG={lv:{b:10,r:1.13,n:'Miners'},el:{b:25,r:1.3,n:'Elevator'},pr:{b:80,r:1.45,n:'Refinery'}};
 const MAT={fossil:{n:'Fossil Core',s:'fossil',c:'#e8d3a2'},circuit:{n:'Ancient Circuit',s:'circuit',c:'#86c24f'},void:{n:'Void Shard',s:'void',c:'#c39cf0'},bp:{n:'Blueprint',s:'bp',c:'#9cc0e8'},shard:{n:'Relic Shard',s:'shard',c:'#e8735a'}};
 const TG=Object.assign({key:{s:'key',c:'#f2c14e',n:'Vault Key'},chest:{s:'chest',c:'#d9822b',n:'Chest (L3+)'},ore:{s:'ore',c:'#ffb000',n:'Ore Vein'},gem:{s:'gem',c:'#9fe3da',n:'Gems'},gas:{s:'gas',c:'#a8d86e',n:'Gas Pocket'},empty:{s:'empty',c:'#7d868d',n:'Rubble'}},MAT);
 const NODES=[
@@ -291,7 +291,7 @@ const RELICS=[
  {k:'sonar',n:'Sonar Array',d:'+2 max sonar, faster recharge',cost:l=>({fossil:2+l,bp:1+(l>>1)}),max:6},
  {k:'stab',n:'Tunnel Stabilizer',d:'-8% dig instability per level',cost:l=>({shard:3+l*2}),max:6}];
 const SKILLS=[
- {k:'deep',t:1,n:'Deep Start',d:'Each run starts with Basalt Seam unlocked and $1K',c:1,max:1},
+ {k:'deep',t:1,n:'Deep Start',d:'Each run starts with Basalt Seam unlocked and $100K',c:1,max:1},
  {k:'gold',t:1,n:'Golden Pulse',d:'Perfect pulses pay x4 instead of x2',c:2,max:1},
  {k:'lattice',t:1,n:'Offline Lattice',d:'Offline cap 2h → 8h, efficiency 50% → 100%',c:2,max:1},
  {k:'prosp',t:1,n:'Prospector',d:'All expedition loot x2',c:2,max:1},
@@ -311,7 +311,7 @@ function fmtT(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/
 
 /* ================= STATE ================= */
 function freshShafts(){return SHAFTS.map((d,i)=>({u:i===0,lv:1,el:1,pr:1,heat:0,combo:0,lastHit:0,over:0,frz:0,zc:.5}))}
-function fresh(){return{v:1,cash:15,gems:0,dm:0,dmTotal:0,skills:{},shafts:freshShafts(),power:{max:3,ext:2,ref:1,rad:0},
+function fresh(){return{v:1,cash:2000,gems:0,dm:0,dmTotal:0,skills:{},shafts:freshShafts(),power:{max:3,ext:2,ref:1,rad:0},
  mats:{fossil:0,circuit:0,void:0,bp:0,shard:0},relics:{bit:0,gov:0,lens:0,drone:0,sonar:0,stab:0},
  sonar:8,sonarT:0,exp:null,expLvl:1,runEarned:0,lifeEarned:0,collapses:0,t:Date.now(),muted:false,intro:false,tut:0,
  stats:{pulses:0,perfect:0,anoms:0,digs:0,collapsedDigs:0,best:0,bosses:0,chests:0,maxCombo:0,crafts:0,research:0,dailies:0},
@@ -326,7 +326,7 @@ function merge(a,b){if(Array.isArray(a)){if(!Array.isArray(b))return a;return a.
 /* ================= ECONOMY ================= */
 function gMult(){let m=(1+.03*S.dmTotal)*(1+.1*S.relics.bit)*(1+.05*S.relics.drone)*Math.pow(1.5,sk('quant'));if(sk('sing'))m*=3;return m*(1+.02*Object.keys(S.ach).length)}
 function shaftCalc(i,noFrz){const s=S.shafts[i],d=SHAFTS[i],em=1+.15*S.power.ext;
- const prod=s.lv*.8*Math.pow(2,Math.floor(s.lv/20))*em;
+ const prod=s.lv*1.2*Math.pow(2,Math.floor(s.lv/20))*em;
  const cap=5*Math.pow(1.4,s.el-1)*em*(1+.1*rl('elev'));
  const pm=(1+.25*(s.pr-1))*Math.pow(2,Math.floor(s.pr/10));
  const val=d.val*pm*(1+.08*S.power.ref)*gMult()*(!noFrz&&s.frz>Date.now()?3:1)*(s.od>Date.now()?2:1)*(R.boss&&R.boss.i===i?.2:1);
@@ -344,7 +344,7 @@ const perfW=()=>.06+.006*S.relics.gov;
 const sonarMax=()=>8+2*S.relics.sonar+rl('sonar');
 const sonarInt=()=>Math.max(2,5-.5*S.relics.sonar);
 const instM=()=>1-.08*S.relics.stab;
-const dmGain=()=>S.runEarned<1e7?0:Math.floor(Math.sqrt(S.runEarned/1e6));
+const dmGain=()=>S.runEarned<1e10?0:Math.floor(Math.sqrt(S.runEarned/2e9));
 const reactorCost=()=>Math.round(4*Math.pow(1.8,S.power.max-3));
 
 /* ================= AUDIO ================= */
@@ -474,7 +474,7 @@ function updMine(){const now=Date.now(),bb=$('buyBtn');if(!bb)return;bb.textCont
   for(const k of ['lv','el','pr']){const n=upN(i,k),cost=upCost(i,k,n),b=$('u'+k+i);b.classList.toggle('ok',S.cash>=cost);b.classList.toggle('no',S.cash<cost);$('c'+k+i).textContent=(n>1?'x'+n+' ':'')+'$'+fmt(cost)}}
  updMgr(now);const ub=$('unl');if(ub)ub.disabled=S.cash<unlockCost(+ub.dataset.i)||(SHAFTS[+ub.dataset.i].req||0)>S.collapses}
 function gauges(t,dt){for(let i=0;i<NS;i++){const s=S.shafts[i];if(!s.u)continue;const nd=$('nd'+i);if(!nd)continue;nd.style.left=(R.np[i]*100)+'%';const z=zoneW(s),zn=$('zn'+i);zn.style.left=((s.zc-z/2)*100)+'%';zn.style.width=(z*100)+'%';const pw=perfW()/z*100;zn.firstChild.style.left=(50-pw/2)+'%';zn.firstChild.style.width=pw+'%';drawScene(i,t,dt)}}
-function burst(i,cb,perf){const c=shaftCalc(i);return Math.max(1,c.inc*3*(1+cb*.12*(sk('over')?1.5:1))*(perf?(sk('gold')?4:2):1)*(1+.25*S.power.ref))}
+function burst(i,cb,perf){const c=shaftCalc(i);return Math.max(100,c.inc*5*(1+cb*.15*(sk('over')?1.5:1))*(perf?(sk('gold')?4:2):1)*(1+.25*S.power.ref))}
 function pulse(i,e){const s=S.shafts[i];if(!s||!s.u)return;const now=Date.now();
  if(s.over>now){SFX.miss();flt(e,'COOLING','#e8735a');return}
  if(now-(s.lastP||0)<650)return;s.lastP=now;
@@ -500,7 +500,7 @@ function hitAnom(id,e){const a=R.anoms.find(x=>x.id===id);if(!a)return;a.hp--;SF
  if(a.el){a.el.querySelector('small').textContent=a.hp;a.el.classList.add('hit');setTimeout(()=>a.el&&a.el.classList.remove('hit'),90)}}
 function crackAnom(a,e){const p=pos(e);R.anoms=R.anoms.filter(x=>x!==a);if(a.el)a.el.remove();S.stats.anoms++;dc('anom');
  const lm=(1+.3*S.relics.lens)*(1+.1*rl('mag'))*(1+.2*S.power.rad)*(1+.25*S.power.ref),r=Math.random();
- if(r<.5){const amt=Math.max(25,totalInc()*rnd(15,30))*lm;earn(amt);flt(p,'+$'+fmt(amt),'#f2c14e',true)}
+ if(r<.5){const amt=Math.max(2500,totalInc()*rnd(15,30))*lm;earn(amt);flt(p,'+$'+fmt(amt),'#f2c14e',true)}
  else if(r<.8){const g=Math.max(1,Math.round((1+a.i)*rnd(.7,1.6)*(1+.3*S.relics.lens)));S.gems+=g;flt(p,'+'+g+' GEMS','#9fe3da',true)}
  else{S.shafts[a.i].frz=Date.now()+15000;flt(p,'FRENZY x3!','#86c24f',true);toast(SHAFTS[a.i].n+' FRENZY: x3 value for 15s','#86c24f')}
  chips(a.i,14,'#c39cf0');parts(p,'#c39cf0',12);SFX.loot();shake(1);dirty()}
@@ -523,7 +523,7 @@ function tapTile(idx,e){const E=S.exp;if(!E||E.over)return;const T=E.g[idx];if(T
  else{E.inst+=(4+E.lvl*.4)*instM();loot(T,e)}
  if(E.inst>=100)digCollapse();renderExp()}
 function loot(T,e){const E=S.exp,pr=sk('prosp')?2:1,lm=(1+.15*(E.lvl-1))*pr;SFX.reveal();
- if(T.t==='ore'||T.t==='empty'){const amt=Math.max(T.t==='ore'?30:5,totalInc(true)*(T.t==='ore'?rnd(8,18):rnd(1,3)))*lm;E.bag.cash+=amt;flt(e,'+$'+fmt(amt),'#f2c14e')}
+ if(T.t==='ore'||T.t==='empty'){const amt=Math.max(T.t==='ore'?3000:500,totalInc(true)*(T.t==='ore'?rnd(8,18):rnd(1,3)))*lm;E.bag.cash+=amt;flt(e,'+$'+fmt(amt),'#f2c14e')}
  else if(T.t==='key'){E.key=1;flt(e,'VAULT KEY!','#f2c14e',true);SFX.loot();E.g.forEach(c=>{if(c.t==='chest'&&c.r&&c.lk){c.lk=0;openChest(e)}})}
  else if(T.t==='chest'){if(E.key)openChest(e);else{T.lk=1;flt(e,'LOCKED: FIND THE KEY','#e8735a',true)}}
  else if(T.t==='gem'){const n=(1+Math.floor(E.lvl/3))*pr;E.bag.gems+=n;flt(e,'+'+n+' GEMS','#9fe3da',true)}
@@ -573,7 +573,7 @@ function skAvail(s){return!s.req||s.req.every(r=>sk(r)>0)}
 function renderCore(){const g=dmGain();let h=`<div class="panel" style="text-align:center"><div class="dim sm" style="letter-spacing:.2em;font-weight:900">DARK MATTER</div><div class="dm-big">${ic('dm',4)}${S.dm}</div><div class="dim sm">LIFETIME ${S.dmTotal} → <b style="color:#c39cf0">+${S.dmTotal*3}%</b> ALL INCOME, FOREVER</div>
  <div class="h2" style="margin-top:16px">Core Collapse</div><p class="dim sm" style="margin:6px 0 8px;line-height:1.5">Implode the outpost into the core. Resets cash, shafts and dig layer. Keeps gems, reactor, relics, materials and skills.</p>
  <div class="stat"><span>EARNED THIS RUN</span><b id="cRun">$${fmt(S.runEarned)}</b></div><div class="stat"><span>COLLAPSE YIELDS</span><b id="cGain" style="color:#c39cf0">${g} DM</b></div>
- <button class="btn pu" data-a="collapse" id="colBtn" ${g<1?'disabled':''}>${g<1?'Needs $10M this run':'Collapse the Core'}</button></div>`;
+ <button class="btn pu" data-a="collapse" id="colBtn" ${g<1?'disabled':''}>${g<1?'Needs $10B this run':'Collapse the Core'}</button></div>`;
  h+=`<div class="panel"><div class="h2">Skill Tree</div>`;let t=0;
  for(const s of SKILLS){if(s.t!==t){t=s.t;h+=`<div class="tier">— TIER ${['','I','II','III'][t]} —</div>`}const l=sk(s.k),av=skAvail(s),maxd=l>=s.max,c=skCost(s);
   h+=`<div class="skill ${l?'own':''} ${av?'':'lk'}"><div class="ri"><b>${s.n}</b>${s.max>1?`<span class="lvl">${l}/${s.max}</span>`:''}<small>${s.d}${!av?' · needs '+s.req.map(r=>SKILLS.find(x=>x.k===r).n).join(' + '):''}</small></div>
@@ -581,7 +581,7 @@ function renderCore(){const g=dmGain();let h=`<div class="panel" style="text-ali
  $('tab-core').innerHTML=h+'</div>'}
 function buySkill(k){const s=SKILLS.find(x=>x.k===k),c=skCost(s);if(sk(k)>=s.max||!skAvail(s)||S.dm<c)return;S.dm-=c;S.skills[k]=sk(k)+1;SFX.loot();shake(1);toast('Skill unlocked: '+s.n,'#9a6bd6');renderCore()}
 function collapse(){const g=dmGain();if(g<1)return;const now=Date.now();if(!R.confirm.col||now-R.confirm.col>3000){R.confirm.col=now;$('colBtn').textContent='Tap again to confirm';return}R.confirm.col=0;
- S.dm+=g;S.dmTotal+=g;S.collapses++;S.shafts=freshShafts();S.cash=15;S.runEarned=0;S.expLvl=1;S.exp=null;if(sk('deep')){S.shafts[1].u=true;S.cash=1000}
+ S.dm+=g;S.dmTotal+=g;S.collapses++;S.shafts=freshShafts();S.cash=2000;S.runEarned=0;S.expLvl=1;S.exp=null;if(sk('deep')){S.shafts[1].u=true;S.cash=1e5}
  R.anoms=[];R.boss=null;SFX.prestige();shake(3);const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
  setTimeout(()=>modal(`<div class="mh" style="color:#c39cf0">The Core Remembers</div><p>You condensed <b style="color:#c39cf0">${g} Dark Matter</b>. All income is now permanently <b>+${S.dmTotal*3}%</b>.</p><p style="margin-top:6px">Spend it in the skill tree.</p><button class="btn pu" data-a="close">Descend Again</button>`),700);
  buildMine();renderCore();save()}
@@ -645,11 +645,11 @@ function mountBoss(){const B=R.boss;if(!B)return;const L=$('al'+B.i);if(!L)retur
 function updBoss(){const B=R.boss;if(!B)return;const h=$('bhp');if(h)h.style.width=(B.hp/B.max*100)+'%';const t=$('bt');if(t)t.textContent=Math.ceil((B.until-Date.now())/1000)+'s'}
 function hitBoss(e,dmg){const B=R.boss;if(!B)return;B.hp-=(dmg||1)*(1+.5*rl('boss'));SFX.crack();if(e)parts(e,'#c3cbd0',4);chips(B.i,3,'#7d868d');
  if(B.el){B.el.classList.remove('hit');void B.el.offsetWidth;B.el.classList.add('hit')}
- if(B.hp<=0){const p=pos(e||B.el),amt=Math.max(500,totalInc()*rnd(50,80)*(1+B.i*.2)),g=3+B.i*2;earn(amt);S.gems+=g;let ex='';
+ if(B.hp<=0){const p=pos(e||B.el),amt=Math.max(50000,totalInc()*rnd(50,80)*(1+B.i*.2)),g=3+B.i*2;earn(amt);S.gems+=g;let ex='';
   if(Math.random()<.45){S.mats.bp++;ex=' + Blueprint'}else if(Math.random()<.5){S.mats.shard++;ex=' + Relic Shard'}
   if(B.el)B.el.remove();R.boss=null;S.stats.bosses++;dc('boss');SFX.collapse();shake(3);flt(p,'+$'+fmt(amt),'#f2c14e',true);setTimeout(()=>flt(p,'+'+g+' GEMS'+ex,'#9fe3da',true),250);parts(p,'#c3cbd0',18);toast('Golem smashed! +'+g+' gems'+ex,'#86c24f');dirty()}else updBoss()}
 /* chest */
-function openChest(e){const E=S.exp,pr=sk('prosp')?2:1,amt=Math.max(300,totalInc(true)*rnd(60,120))*(1+.15*(E.lvl-1))*pr,g=(3+E.lvl)*pr,mk=['fossil','circuit','void','bp','shard'][Math.random()*5|0];
+function openChest(e){const E=S.exp,pr=sk('prosp')?2:1,amt=Math.max(30000,totalInc(true)*rnd(60,120))*(1+.15*(E.lvl-1))*pr,g=(3+E.lvl)*pr,mk=['fossil','circuit','void','bp','shard'][Math.random()*5|0];
  E.bag.cash+=amt;E.bag.gems+=g;E.bag[mk]+=2*pr;S.stats.chests++;dc('chest');SFX.loot();shake(1);flt(e,'CHEST! +$'+fmt(amt),'#f2c14e',true);parts(e,'#f2c14e',14)}
 /* daily */
 const DPOOL=[{k:'perfect',n:'Land {n} PERFECT pulses',a:[15,30,50]},{k:'anom',n:'Crack {n} crystals',a:[8,15,25]},{k:'dig',n:'Extract {n} digs',a:[2,4,6]},{k:'boss',n:'Smash {n} Rock Golems',a:[1,2,3]},{k:'up',n:'Buy {n} upgrades',a:[40,80,150]},{k:'combo',n:'Reach a x{n} combo',a:[6,8,10]},{k:'chest',n:'Open {n} treasure chests',a:[1,2,3]}];
@@ -666,7 +666,7 @@ const ACH=[];[[10,'Spark'],[100,'Rhythm'],[1000,'Jackhammer'],[5000,'Seismic']].
 [[10,'Shiny'],[100,'Crystal Hunter'],[500,'Geode Lord']].forEach(([n,t])=>ACH.push({id:'a'+n,n:t,d:n+' crystals cracked',c:()=>S.stats.anoms>=n}));
 [[1,'First Haul'],[10,'Ruin Rat'],[50,'Archaeologist']].forEach(([n,t])=>ACH.push({id:'d'+n,n:t,d:n+' digs extracted',c:()=>S.stats.digs>=n}));
 [[1,'Golem Smasher'],[10,'Rockbreaker'],[50,'Titan Slayer']].forEach(([n,t])=>ACH.push({id:'b'+n,n:t,d:n+' golems smashed',c:()=>S.stats.bosses>=n}));
-[[1e4,'Pocket Money'],[1e6,'Millionaire'],[1e9,'Billionaire'],[1e12,'Trillionaire'],[1e15,'Core Baron']].forEach(([n,t])=>ACH.push({id:'e'+n,n:t,d:'Earn $'+fmt(n)+' lifetime',c:()=>S.lifeEarned>=n}));
+[[1e6,'Millionaire'],[1e9,'Billionaire'],[1e12,'Trillionaire'],[1e15,'Quadrillionaire'],[1e18,'Core Baron']].forEach(([n,t])=>ACH.push({id:'e'+n,n:t,d:'Earn $'+fmt(n)+' lifetime',c:()=>S.lifeEarned>=n}));
 [[2,'Going Down'],[3,'Crystal Clear'],[4,'Hot Stuff'],[5,'Into the Void'],[6,'Frozen Deep'],[7,'Lost City']].forEach(([n,t])=>ACH.push({id:'s'+n,n:t,d:'Open '+n+' shafts in one run',c:()=>nSh()>=n}));
 [[1,'Implosion'],[5,'Serial Collapser'],[20,'Event Horizon']].forEach(([n,t])=>ACH.push({id:'c'+n,n:t,d:n+' Core Collapses',c:()=>S.collapses>=n}));
 ACH.push({id:'cb10',n:'On Fire',d:'Reach a x10 combo',c:()=>S.stats.maxCombo>=10},{id:'r5',n:'Tinkerer',d:'5 relic levels',c:()=>sumRel()>=5},{id:'r20',n:'Relic Smith',d:'20 relic levels',c:()=>sumRel()>=20},
@@ -722,7 +722,7 @@ const TUT=[
  {t:'sys',el:'[data-t="jobs"]',x:'Open JOBS: daily missions, research and achievements.',d:()=>R.tab==='jobs'},
  {t:'jobs',el:'.job',x:'Daily jobs reset at midnight and pay gems. Research takes real time and keeps going while the game is closed. Every achievement is +2% income forever.',ok:1},
  {t:'jobs',el:'[data-t="core"]',x:'Last stop: open CORE.',d:()=>R.tab==='core'},
- {t:'core',el:'#colBtn',x:'Once you earn $10M in a run you can COLLAPSE THE CORE: start over with Dark Matter, a permanent bonus. That is everything. Good luck, Operator!',ok:1}];
+ {t:'core',el:'#colBtn',x:'Once you earn $10B in a run you can COLLAPSE THE CORE: start over with Dark Matter, a permanent bonus. That is everything. Good luck, Operator!',ok:1}];
 function tutUI(){const box=$('tut');document.querySelectorAll('.tut-hl').forEach(e=>e.classList.remove('tut-hl'));
  if(S.tut<0||S.tut>=TUT.length||$('modal').classList.contains('on')){box.classList.remove('on');return}
  const st=TUT[S.tut];if(st.d&&st.d()){S.tut++;SFX.buy();R.tutScroll=1;return tutUI()}
