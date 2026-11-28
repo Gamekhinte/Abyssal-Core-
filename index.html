@@ -229,6 +229,12 @@ nav button{font-size:8px}
 .ccall{position:fixed;left:50%;top:38%;z-index:65;pointer-events:none;transform:translate(-50%,-50%);font-weight:900;font-size:26px;color:#fff;letter-spacing:.08em;text-align:center;text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;animation:cc .9s steps(9) forwards}
 .ccall b{color:var(--yl);font-size:36px}.ccall small{display:block;font-size:13px;color:#e8735a}
 @keyframes cc{0%{transform:translate(-50%,-50%) scale(.5)}20%{transform:translate(-50%,-50%) scale(1.15)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%)}}
+.tag.dep{background:#7d868d;color:#1a1210}
+.dlg{display:flex;gap:12px;align-items:flex-start}
+.dlg img{flex:none;border:2px solid var(--ink);background:#17110e;padding:4px;width:80px;height:80px}
+.dtx{flex:1;min-height:90px}.dn{font-size:11px;font-weight:900;letter-spacing:.1em;margin-bottom:6px}
+#dt{font-size:13px!important;line-height:1.5!important;color:#f1dfb8!important}
+.glitch img{animation:blink .3s steps(2) infinite}.glitch #dt{color:#c39cf0!important;letter-spacing:.06em}
 </style>
 </head>
 <body>
@@ -315,7 +321,7 @@ function fresh(){return{v:1,cash:2000,gems:0,dm:0,dmTotal:0,skills:{},shafts:fre
  mats:{fossil:0,circuit:0,void:0,bp:0,shard:0},relics:{bit:0,gov:0,lens:0,drone:0,sonar:0,stab:0},
  sonar:8,sonarT:0,exp:null,expLvl:1,runEarned:0,lifeEarned:0,collapses:0,t:Date.now(),muted:false,intro:false,tut:0,
  stats:{pulses:0,perfect:0,anoms:0,digs:0,collapsedDigs:0,best:0,bosses:0,chests:0,maxCombo:0,crafts:0,research:0,dailies:0},
- mgr:[0,0,0,0,0,0,0],ach:{},daily:{d:'',q:[],c:{}},res:{lv:{},cur:null},music:true}}
+ mgr:[0,0,0,0,0,0,0],ach:{},daily:{d:'',q:[],c:{}},res:{lv:{},cur:null},music:true,story:{}}}
 let S=fresh();
 const R={tab:'mine',buy:1,anoms:[],aid:0,anomT:9,droneT:0,foreT:0,saveT:0,lastUI:0,lastWall:Date.now(),np:[.1,.3,.5,.7,.9,.2,.6],nd:[1,1,-1,1,-1,1,-1],scan:false,flag:false,dirty:true,confirm:{}};
 const sk=k=>S.skills[k]||0;
@@ -333,9 +339,12 @@ function shaftCalc(i,noFrz){const s=S.shafts[i],d=SHAFTS[i],em=1+.15*S.power.ext
  const flow=Math.min(prod,cap);return{prod,cap,flow,pm,val,inc:flow*val,lim:cap<prod}}
 function totalInc(noFrz){let t=0;for(let i=0;i<NS;i++)if(S.shafts[i].u)t+=shaftCalc(i,noFrz).inc;return t}
 function earn(x){S.cash+=x;S.runEarned+=x;S.lifeEarned+=x}
-function upBase(i,k){const u=UPG[k];return u.b*SHAFTS[i].cs*Math.pow(u.r,S.shafts[i][k]-1)}
-function upCost(i,k,n){const r=UPG[k].r;return upBase(i,k)*(Math.pow(r,n)-1)/(r-1)}
-function upMax(i,k){const r=UPG[k].r;return Math.max(0,Math.floor(Math.log(S.cash*(r-1)/upBase(i,k)+1)/Math.log(r)))}
+const CAPB={lv:30,el:18,pr:14},CAPI={lv:30,el:14,pr:12};
+function capLv(i,k){return CAPB[k]+CAPI[k]*i}
+function stepCost(i,k,L){const u=UPG[k];let c=u.b*SHAFTS[i].cs*Math.pow(u.r,L-1);const cp=capLv(i,k);if(L>cp)c*=Math.pow(1.25,L-cp);return c}
+function depleted(i){const s=S.shafts[i];return s.lv>capLv(i,'lv')||s.pr>capLv(i,'pr')}
+function upCost(i,k,n){let t=0;const L=S.shafts[i][k];for(let j=0;j<n;j++)t+=stepCost(i,k,L+j);return t}
+function upMax(i,k){let t=0,n=0;const L=S.shafts[i][k];while(n<2000){const c=stepCost(i,k,L+n);if(t+c>S.cash)break;t+=c;n++}return n}
 function upN(i,k){return R.buy==='max'?Math.max(1,upMax(i,k)):R.buy}
 function unlockCost(i){return SHAFTS[i].unlock*(sk('rift')?.6:1)}
 const capCombo=()=>10+(sk('over')?5:0);
@@ -344,7 +353,8 @@ const perfW=()=>.06+.006*S.relics.gov;
 const sonarMax=()=>8+2*S.relics.sonar+rl('sonar');
 const sonarInt=()=>Math.max(2,5-.5*S.relics.sonar);
 const instM=()=>1-.08*S.relics.stab;
-const dmGain=()=>S.runEarned<1e10?0:Math.floor(Math.sqrt(S.runEarned/2e9));
+const needDM=()=>1e10*Math.pow(10,S.collapses);
+const dmGain=()=>S.runEarned<needDM()?0:Math.floor(Math.sqrt(S.runEarned/needDM()*5));
 const reactorCost=()=>Math.round(4*Math.pow(1.8,S.power.max-3));
 
 /* ================= AUDIO ================= */
@@ -371,7 +381,7 @@ function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 
 
 /* ================= PIXEL ART ================= */
-const PAL={k:'#1a1210',w:'#f4e9d0',y:'#f2c14e',Y:'#fff2b0',o:'#d9822b',O:'#a85a14',r:'#b8432f',R:'#e8735a',b:'#6b4a2f',B:'#9a7048',g:'#7d868d',G:'#c3cbd0',d:'#454b51',c:'#3fa39a',C:'#9fe3da',p:'#7a4cb8',P:'#c39cf0',l:'#5f9e3a',L:'#a8d86e',u:'#35609a',U:'#9cc0e8',s:'#2d2620',m:'#5e3a96'};
+const PAL={e:'#e0a878',x:'#ffffff',h:'#c96a2b',w:'#f4e9d0',y:'#f2c14e',Y:'#fff2b0',o:'#d9822b',O:'#a85a14',r:'#b8432f',R:'#e8735a',b:'#6b4a2f',B:'#9a7048',g:'#7d868d',G:'#c3cbd0',d:'#454b51',c:'#3fa39a',C:'#9fe3da',p:'#7a4cb8',P:'#c39cf0',l:'#5f9e3a',L:'#a8d86e',u:'#35609a',U:'#9cc0e8',s:'#2d2620',m:'#5e3a96'};
 const SPR={
 gem:["..kkkk..",".kwCcck.","kwCCccck","kkkkkkkk",".kCccck.","..kcck..","...kk...","........"],
 dm:["..kkkk..",".kpPPpk.","kpPwPppk","kpPPpppk","kppppmpk","kpppmmpk",".kpmmmk.","..kkkk.."],
@@ -389,7 +399,7 @@ shard:["....kk....","...krrk...","...kRrk...","..kRwrrk..","..kRRrrk..",".kRRrrr
 gas:["...kkk....","..klLlk.k.",".klLLllklk","klLwLllllk","klLkLlkllk","kllLlllllk",".kllkkklk.","..kk...k..","..........",".........."],
 empty:["..........","..........","..........","....kk....","...kggk...","....kk..k.","..kk...kgk",".kgk....k.","..k.......",".........."],
 crystal:[".....kk.....","....kPPk....","...kPwPpk...","...kPwPpk..k","..kPPwPppkPk","..kPPPPppkPk",".kkPPPPpppkk","kPkPPPPppmk.","kPPkPPPpmmk.",".kPkPPppmmk.","..kkkpppmk..","....kkkkk..."],
-golem:[".....kkkkkk.....","...kkgggggGkk...","..kgGGgggggGgk..","..kgGrkggkrGgk..","..kggggggggggk..",".kkgggkkkkgggkk.","kgGgggkddkgggGgk","kgggggggggggggGk","kggk.kggggk.kggk","kGgk.kgGggk.kggk",".kk..kggggk..kk.",".....kgkkgk.....","....kggk.kggk...","....kkkk.kkkk..."],key:["..kkk.....",".kyYyk....",".kykyk....",".kyyyk....","..kyk.....","..kyk.....","..kyykk...","..kyk.....","..kyyk....","...kk....."],chest:["..........",".kkkkkkkk.","kbBBBBBBbk","kbbbbbbbbk","kkkkyykkkk","kbBByYBBbk","kbbbkkbbbk","kbbbbbbbbk","kkkkkkkkkk",".........."],trophy:[".kkkkkkkk.","kkyYyyyykk","kykyYyyyky","kkkyyyyykk","..kyyyyk..","...kyyk...","....kk....","...kOOk...","..kOOOOk..","..kkkkkk.."],lock:["...kkkk...","..kgddgk..","..kd..dk..","..kd..dk..",".kkkkkkkk.",".kgGGGGgk.",".kgGkkGgk.",".kgGGGGgk.",".kggggggk.",".kkkkkkkk."],core:["..kkkk..",".kCCCck.","kCwCcccl","kCCcccck","kccccclk","kcccclLk",".kcllLk.","..kkkk.."]};
+golem:[".....kkkkkk.....","...kkgggggGkk...","..kgGGgggggGgk..","..kgGrkggkrGgk..","..kggggggggggk..",".kkgggkkkkgggkk.","kgGgggkddkgggGgk","kgggggggggggggGk","kggk.kggggk.kggk","kGgk.kgGggk.kggk",".kk..kggggk..kk.",".....kgkkgk.....","....kggk.kggk...","....kkkk.kkkk..."],key:["..kkk.....",".kyYyk....",".kykyk....",".kyyyk....","..kyk.....","..kyk.....","..kyykk...","..kyk.....","..kyyk....","...kk....."],chest:["..........",".kkkkkkkk.","kbBBBBBBbk","kbbbbbbbbk","kkkkyykkkk","kbBByYBBbk","kbbbkkbbbk","kbbbbbbbbk","kkkkkkkkkk",".........."],trophy:[".kkkkkkkk.","kkyYyyyykk","kykyYyyyky","kkkyyyyykk","..kyyyyk..","...kyyk...","....kk....","...kOOk...","..kOOOOk..","..kkkkkk.."],lock:["...kkkk...","..kgddgk..","..kd..dk..","..kd..dk..",".kkkkkkkk.",".kgGGGGgk.",".kgGkkGgk.",".kgGGGGgk.",".kggggggk.",".kkkkkkkk."],mara:["...kkkkkk...","..kyyyyyyk..",".kyYyyyyyyk.","kkkkkkkkkkkk",".kheeeeeehk.",".khekeekehk.",".kheeeeeehk.",".khheeeehhk.","..kheRReh k.","..kcCCCCck..",".kcCcyycCck.",".kccccccccck"],voss:["...kkkkkk...","..kwwwwwwk..",".kwwGwwwwwk.",".kwkkkkkkwk.",".kwexkkexwk.",".kweeeeeewk.",".kweeeeeewk.","..keekkeek..","..kkeeeek...","..kwwkkwwk..",".kwwwwwwwwk.",".kwwwGGwwwk."],core:["....kkkk....","..kkppppkk..",".kpPPppppmk.",".kpPkkkkpmk.","kpPkPPPPkmpk","kpkPwwwPPkmk","kpkPwkkwPkmk","kpkPPwwPPkmk",".kpkPPPPkmk.",".kmpkkkkpmk.","..kkmmmmkk..","....kkkk...."],orb:["..kkkk..",".kCCCck.","kCwCcccl","kCCcccck","kccccclk","kcccclLk",".kcllLk.","..kkkk.."]};
 const SP={},SPD={};
 function spr(rows){const h=rows.length,w=rows[0].length,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');rows.forEach((r,y)=>{for(let i=0;i<w;i++){const col=PAL[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1)}}});return c}
 for(const k in SPR){const c=spr(SPR[k]);SP[k]=c.toDataURL();SPD[k]=[c.width,c.height]}
@@ -467,7 +477,7 @@ function updMine(){const now=Date.now(),bb=$('buyBtn');if(!bb)return;bb.textCont
  const fz=S.shafts.some(s=>s.u&&s.frz>now);$('mineHint').innerHTML=fz?'<b>FRENZY!</b> x3 ORE VALUE — PULSE NOW':S.stats.pulses<3?'Hit <b>PULSE</b> while the needle is in the <b style="color:#86c24f">green</b>. Yellow = <b>PERFECT</b>.':'Tap <b style="color:#c39cf0">crystals</b> that appear in the tunnels. Watch the heat.';
  for(let i=0;i<NS;i++){const s=S.shafts[i];if(!s.u||!$('sc'+i))continue;const c=shaftCalc(i);
   $('sd'+i).textContent='-'+fmt(SHAFTS[i].dp+s.lv*(i+1)*4)+'M';$('si'+i).textContent='$'+fmt(c.inc);
-  const ov=s.over>now,fr=s.frz>now,tg=$('st'+i);tg.className='tag '+(ov?'hot':fr?'fz':c.lim?'lim':'');tg.textContent=ov?'VENTING':fr?'FRENZY '+Math.ceil((s.frz-now)/1000)+'s':c.lim?'ELEVATOR FULL':'';
+  const ov=s.over>now,fr=s.frz>now,tg=$('st'+i);const dp=depleted(i);tg.className='tag '+(ov?'hot':fr?'fz':c.lim?'lim':dp?'dep':'');tg.textContent=ov?'VENTING':fr?'FRENZY '+Math.ceil((s.frz-now)/1000)+'s':c.lim?'ELEVATOR FULL':dp?'VEIN DEPLETING':'';
   $('sc'+i).classList.toggle('ovh',ov);$('cb'+i).textContent=ov?'COOLING':s.combo?'COMBO x'+s.combo:'READY';
   const hs=$('ht'+i).children,on=Math.ceil(s.heat/100*12);for(let k=1;k<=12;k++)hs[k].className=k<=on?(k<=6?'a':k<=9?'b':'c'):'';
   $('vlv'+i).textContent='LV'+s.lv+' '+fmt(c.prod)+'/s';$('vel'+i).textContent='LV'+s.el+' CAP '+fmt(c.cap);$('vpr'+i).textContent='LV'+s.pr+' x'+fmt(c.pm);
@@ -573,7 +583,7 @@ function skAvail(s){return!s.req||s.req.every(r=>sk(r)>0)}
 function renderCore(){const g=dmGain();let h=`<div class="panel" style="text-align:center"><div class="dim sm" style="letter-spacing:.2em;font-weight:900">DARK MATTER</div><div class="dm-big">${ic('dm',4)}${S.dm}</div><div class="dim sm">LIFETIME ${S.dmTotal} → <b style="color:#c39cf0">+${S.dmTotal*3}%</b> ALL INCOME, FOREVER</div>
  <div class="h2" style="margin-top:16px">Core Collapse</div><p class="dim sm" style="margin:6px 0 8px;line-height:1.5">Implode the outpost into the core. Resets cash, shafts and dig layer. Keeps gems, reactor, relics, materials and skills.</p>
  <div class="stat"><span>EARNED THIS RUN</span><b id="cRun">$${fmt(S.runEarned)}</b></div><div class="stat"><span>COLLAPSE YIELDS</span><b id="cGain" style="color:#c39cf0">${g} DM</b></div>
- <button class="btn pu" data-a="collapse" id="colBtn" ${g<1?'disabled':''}>${g<1?'Needs $10B this run':'Collapse the Core'}</button></div>`;
+ <button class="btn pu" data-a="collapse" id="colBtn" ${g<1?'disabled':''}>${g<1?'Needs $'+fmt(needDM())+' this run':'Collapse the Core'}</button></div>`;
  h+=`<div class="panel"><div class="h2">Skill Tree</div>`;let t=0;
  for(const s of SKILLS){if(s.t!==t){t=s.t;h+=`<div class="tier">— TIER ${['','I','II','III'][t]} —</div>`}const l=sk(s.k),av=skAvail(s),maxd=l>=s.max,c=skCost(s);
   h+=`<div class="skill ${l?'own':''} ${av?'':'lk'}"><div class="ri"><b>${s.n}</b>${s.max>1?`<span class="lvl">${l}/${s.max}</span>`:''}<small>${s.d}${!av?' · needs '+s.req.map(r=>SKILLS.find(x=>x.k===r).n).join(' + '):''}</small></div>
@@ -640,7 +650,7 @@ function updMgr(now){for(let i=0;i<NS;i++){const l=$('mgl'+i);if(!l)continue;con
 /* boss */
 const GOLEM=[".....kkkkkk.....","...kkgggggGkk...","..kgGGgggggGgk..","..kgGrkggkrGgk..","..kggggggggggk..",".kkgggkkkkgggkk.","kgGgggkddkgggGgk","kgggggggggggggGk","kggk.kggggk.kggk","kGgk.kgGggk.kggk",".kk..kggggk..kk.",".....kgkkgk.....","....kggk.kggk...","....kkkk.kkkk..."];
 function spawnBoss(){const op=[];for(let i=0;i<NS;i++)if(S.shafts[i].u)op.push(i);const i=op[Math.random()*op.length|0],hp=Math.round((25+12*i)*(1+.15*S.collapses));
- R.boss={i,hp,max:hp,until:Date.now()+30000};mountBoss();SFX.over();shake(2);toast('ROCK GOLEM blocks the '+SHAFTS[i].n+'! Tap it fast!','#b8432f')}
+ R.boss={i,hp,max:hp,until:Date.now()+30000+(S.story.golem?0:15000)};story('golem');mountBoss();SFX.over();shake(2);toast('ROCK GOLEM blocks the '+SHAFTS[i].n+'! Tap it fast!','#b8432f')}
 function mountBoss(){const B=R.boss;if(!B)return;const L=$('al'+B.i);if(!L)return;const b=document.createElement('button');b.className='boss';b.dataset.bo=1;b.innerHTML=`<img class="px" src="${SP.golem}"><div class="bhp"><i id="bhp"></i></div><small id="bt"></small>`;L.appendChild(b);B.el=b;updBoss()}
 function updBoss(){const B=R.boss;if(!B)return;const h=$('bhp');if(h)h.style.width=(B.hp/B.max*100)+'%';const t=$('bt');if(t)t.textContent=Math.ceil((B.until-Date.now())/1000)+'s'}
 function hitBoss(e,dmg){const B=R.boss;if(!B)return;B.hp-=(dmg||1)*(1+.5*rl('boss'));SFX.crack();if(e)parts(e,'#c3cbd0',4);chips(B.i,3,'#7d868d');
@@ -679,7 +689,7 @@ function featTick(dt,now){
  R.bossT=(R.bossT===undefined?150:R.bossT)-dt;if(R.bossT<=0&&!R.boss){R.bossT=rnd(220,340);if(S.stats.pulses>=5)spawnBoss()}
  if(R.boss){if(R.boss.until<now){if(R.boss.el)R.boss.el.remove();R.boss=null;toast('The golem wandered off into the dark.','#9c8a76')}else if(Math.floor(now/250)!==R.bt2){R.bt2=Math.floor(now/250);updBoss()}}
  const c=S.res.cur;if(c&&now>=c.end){S.res.lv[c.k]=rl(c.k)+1;S.res.cur=null;S.stats.research++;SFX.loot();toast('Research complete: '+RES.find(r=>r.k===c.k).n,'#4fb0a5');dirty()}
- R.achT=(R.achT||0)+dt;if(R.achT>1){R.achT=0;checkAch();ensureDaily()}}
+ R.achT=(R.achT||0)+dt;if(R.achT>1){R.achT=0;checkAch();ensureDaily();storyCheck()}}
 /* jobs tab */
 function renderJobs(){ensureDaily();const D=S.daily,now=Date.now(),cur=S.res.cur;
  let h=`<div class="panel"><div class="row sb"><div class="h2">Daily Jobs</div><div class="dim sm">RESETS AT MIDNIGHT</div></div>`;
@@ -704,6 +714,36 @@ setInterval(()=>{if(!S.music||S.muted||!AC||AC.state!=='running'||document.hidde
 
 function btnFx(i,c){const b=document.querySelector('[data-p="'+i+'"]');if(!b)return;b.classList.remove('ok','bad');void b.offsetWidth;b.classList.add(c)}
 function comboCall(n){const d=document.createElement('div');d.className='ccall';d.innerHTML='COMBO <b>x'+n+'</b>'+(n>=10?'<small>ON FIRE</small>':'');document.body.appendChild(d);setTimeout(()=>d.remove(),900);[0,.08,.16].forEach((t,k)=>tone(440*Math.pow(1.26,k)*(1+n/20),.18,'square',.05,1.2,t));if(n>=10)shake(2)}
+/* ================= STORY ================= */
+const WHO={mara:{n:'MARA · CHIEF ENGINEER',c:'#f2c14e'},voss:{n:'DR. VOSS · GEOLOGIST',c:'#9cc0e8'},core:{n:'? ? ?',c:'#c39cf0'}};
+const STORY={
+ arrival:[['mara',"Operator, you're live. Welcome to Outpost 9, HollowDeep Mining's deepest drill site."],['mara',"The last crew left in a hurry. Their coffee is still warm. Let's get the money flowing before Head Office starts asking questions."]],
+ shaft1:[['voss',"Dr. Elin Voss, geology. Basalt this dense should not exist this close to the surface."],['voss',"Something below is pushing it up. Keep drilling. Carefully."]],
+ deplete:[['mara',"The dirt vein is running thin. Every upgrade up here costs more and more."],['mara',"The real money is deeper. Spend it on the lower shafts."]],
+ golem:[['voss',"That... is not a rock. It moved."],['mara',"It's blocking the shaft! Smash it before it settles in!"]],
+ dig:[['voss',"These ruins are older than any civilization on record."],['voss',"Bring me every artifact you find. I need to know who built this place."]],
+ chest:[['mara',"A vault! The old crew must have stashed it. Finders keepers."]],
+ shaft2:[['voss',"Resonant crystals. They hum at exactly 7.83 hertz, the heartbeat of the planet."],['voss',"Or the heartbeat of something else."]],
+ billion:[['mara',"One billion dollars. Head Office just sent a cake emoji. That has never happened before."]],
+ shaft3:[['mara',"Thermal readings are off the chart. Watch your drill heat down here."],['voss',"The golems come from this layer. I think they are guarding something."]],
+ core:[['core',"...O P E R A T O R..."],['voss',"Did you hear that? The signal came from the core itself."],['mara',"My readings say we could implode the whole outpost into the core and rebuild it stronger. It's your call. Check the CORE tab."]],
+ shaft4:[['core',"YOU DIG TOWARD ME. GOOD."],['mara',"I am going to pretend I did not hear that."]],
+ collapse1:[['voss',"We are back at the surface... but the machines remember. So do I."],['core',"AGAIN. DEEPER."]],
+ shaft5:[['voss',"Ice. At this depth. This is not natural. It is a seal."],['voss',"Someone froze this layer on purpose, to keep something in."]],
+ collapse3:[['core',"THREE TIMES YOU HAVE FALLEN INTO ME. THE CITY WILL OPEN."],['mara',"Voss, tell me that's a figure of speech."],['voss',"...I don't think it is."]],
+ shaft6:[['voss',"A city. Streets, towers, an entire civilization built around the core."],['voss',"They did not mine it. They kept it asleep."],['core',"THEY SANG ME TO SLEEP FOR TEN THOUSAND YEARS. YOU WOKE ME."],['core',"NOW SHOW ME WHAT YOU WILL BUILD."],['mara',"Whatever happens next, Operator... keep the drills running."]]};
+R.sq=[];
+function story(id){if(S.story[id]||!STORY[id])return;S.story[id]=1;R.sq.push(...STORY[id])}
+function nextLine(){const l=R.sq.shift();if(!l){closeModal();return}const w=WHO[l[0]];
+ modal(`<div class="dlg ${l[0]==='core'?'glitch':''}"><img class="px" src="${SP[l[0]]}" width="72" height="72"><div class="dtx"><div class="dn" style="color:${w.c}">${w.n}</div><p id="dt"></p></div></div><button class="btn st" data-a="dnext" style="margin-top:12px">${R.sq.length?'Next ▶':'Close'}</button>`);
+ const el=$('dt'),t=l[1];let i=0;clearInterval(R.tw);R.twFull=t;R.tw=setInterval(()=>{i+=2;el.textContent=t.slice(0,i);if(i%6===0)tone(l[0]==='core'?120+Math.random()*40:300+Math.random()*90,.03,'square',.02);if(i>=t.length){clearInterval(R.tw);R.tw=0}},25)}
+function dNext(){if(R.tw){clearInterval(R.tw);R.tw=0;$('dt').textContent=R.twFull;return}if(R.sq.length)nextLine();else closeModal()}
+function storyCheck(){if(S.tut===0)return;
+ if(S.stats.pulses>=3)story('arrival');for(let i=1;i<NS;i++)if(S.shafts[i].u)story('shaft'+i);
+ if(depleted(0))story('deplete');if(S.stats.digs>=1)story('dig');if(S.stats.chests>=1)story('chest');
+ if(S.runEarned>=1e9)story('billion');if(dmGain()>0)story('core');if(S.collapses>=1)story('collapse1');if(S.collapses>=3)story('collapse3');
+ if(R.sq.length&&!$('modal').classList.contains('on'))nextLine()}
+
 /* ================= TUTORIAL ================= */
 const TUT=[
  {t:'mine',el:'[data-p="0"]',x:'Tap PULSE when the white needle is inside the GREEN band. Hitting the YELLOW center is a PERFECT hit.',d:()=>S.stats.pulses>=3,p:()=>Math.min(3,S.stats.pulses)+'/3 HITS'},
@@ -722,7 +762,7 @@ const TUT=[
  {t:'sys',el:'[data-t="jobs"]',x:'Open JOBS: daily missions, research and achievements.',d:()=>R.tab==='jobs'},
  {t:'jobs',el:'.job',x:'Daily jobs reset at midnight and pay gems. Research takes real time and keeps going while the game is closed. Every achievement is +2% income forever.',ok:1},
  {t:'jobs',el:'[data-t="core"]',x:'Last stop: open CORE.',d:()=>R.tab==='core'},
- {t:'core',el:'#colBtn',x:'Once you earn $10B in a run you can COLLAPSE THE CORE: start over with Dark Matter, a permanent bonus. That is everything. Good luck, Operator!',ok:1}];
+ {t:'core',el:'#colBtn',x:'Once you earn $10B in a run (x10 more after every collapse) you can COLLAPSE THE CORE: start over with Dark Matter, a permanent bonus. That is everything. Good luck, Operator!',ok:1}];
 function tutUI(){const box=$('tut');document.querySelectorAll('.tut-hl').forEach(e=>e.classList.remove('tut-hl'));
  if(S.tut<0||S.tut>=TUT.length||$('modal').classList.contains('on')){box.classList.remove('on');return}
  const st=TUT[S.tut];if(st.d&&st.d()){S.tut++;SFX.buy();R.tutScroll=1;return tutUI()}
@@ -735,7 +775,7 @@ function setTab(t){R.tab=t;document.querySelectorAll('nav button').forEach(b=>b.
  if(t==='mine')buildMine();else if(t==='exp')renderExp();else if(t==='sys')renderSys();else if(t==='jobs')renderJobs();else renderCore();SFX.tap()}
 document.addEventListener('pointerdown',e=>{ac();const p=e.target.closest('[data-p]');if(p){e.preventDefault();pulse(+p.dataset.p,e);return}const a=e.target.closest('[data-an]');if(a){e.preventDefault();hitAnom(+a.dataset.an,e);return}const bo=e.target.closest('[data-bo]');if(bo){e.preventDefault();hitBoss(e)}},{passive:false});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const d=b.dataset;
- switch(d.a){case'tab':setTab(d.t);break;case'buy':R.buy=R.buy===1?10:R.buy===10?'max':1;SFX.tap();updMine();break;
+ switch(d.a){case'tab':setTab(d.t);break;case'buy':R.buy=R.buy===1?10:R.buy===10?100:R.buy===100?'max':1;SFX.tap();updMine();break;
  case'up':buyUp(+d.i,d.k,e);break;case'unlock':unlockShaft(+d.i);break;
  case'dig':newDig();break;case'clearDig':S.exp=null;renderExp();break;case'tile':tapTile(+d.i,e);break;
  case'scan':R.scan=!R.scan;R.flag=false;SFX.tap();renderExp();break;case'flag':R.flag=!R.flag;R.scan=false;SFX.tap();renderExp();break;
@@ -745,7 +785,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'craft':craft(d.k);break;case'skill':buySkill(d.k);break;case'collapse':collapse();break;
  case'settings':settings();break;case'mute':toggleMute();break;case'export':doExport();break;case'copy':doCopy();break;
  case'importOpen':modal(`<div class="mh">Import Save</div><p>Paste an exported save string. This replaces current progress.</p><textarea id="imT"></textarea><button class="btn" data-a="import">Load Save</button><button class="btn st" data-a="settings">Back</button>`);break;
- case'import':doImport();break;case'od':overdrive(+d.i,e);break;case'mhire':hireMgr(+d.i,e);break;case'claim':claimDaily(+d.i,e);break;case'research':startRes(d.k);break;case'music':S.music=!S.music;settings();break;case'tutOk':S.tut++;R.tutScroll=1;SFX.tap();tutUI();break;case'tutSkip':S.tut=-1;tutUI();toast('Tutorial skipped. Replay it in Settings.','#9c8a76');break;case'tutRe':S.tut=0;R.tutScroll=1;closeModal();setTab('mine');break;case'reset':doReset();break;case'close':closeModal();break}});
+ case'import':doImport();break;case'dnext':dNext();break;case'od':overdrive(+d.i,e);break;case'mhire':hireMgr(+d.i,e);break;case'claim':claimDaily(+d.i,e);break;case'research':startRes(d.k);break;case'music':S.music=!S.music;settings();break;case'tutOk':S.tut++;R.tutScroll=1;SFX.tap();tutUI();break;case'tutSkip':S.tut=-1;tutUI();toast('Tutorial skipped. Replay it in Settings.','#9c8a76');break;case'tutRe':S.tut=0;R.tutScroll=1;closeModal();setTab('mine');break;case'reset':doReset();break;case'close':closeModal();break}});
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
@@ -778,7 +818,7 @@ function frame(t){const w=Date.now(),gap=(w-R.lastWall)/1000;R.lastWall=w;let dt
 
 /* ================= BOOT ================= */
 document.body.style.backgroundImage=`url(${tex(32,32,ROCK_BG,5,25).toDataURL()})`;
-$('logoI').src=SP.core;$('splI').src=SP.core;setTimeout(()=>{$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),500)},1100);$('gearBtn').innerHTML=ic('gear',2);
+$('logoI').src=SP.orb;$('splI').src=SP.orb;setTimeout(()=>{$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),500)},1100);$('gearBtn').innerHTML=ic('gear',2);
 $('hGem').innerHTML=ic('gem',2)+'<span id="hGemN">0</span>';$('hDm').innerHTML=ic('dm',2)+'<span id="hDmN">0</span>';
 document.querySelectorAll('.nvi').forEach(im=>{const k=im.dataset.s;im.src=SP[k];im.width=SPD[k][0]*2.4;im.height=SPD[k][1]*2.4});
 let canSave=true;try{localStorage.setItem('ac_t','1');canSave=localStorage.getItem('ac_t')==='1'}catch(e){canSave=false}
