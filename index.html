@@ -529,7 +529,7 @@ function tapTile(idx,e){const E=S.exp;if(!E||E.over)return;const T=E.g[idx];if(T
  if(T.f||T.k){toast('Tile is marked — unmark it first','#f2c14e');return}
  if(S.sonar<1){toast('Sonar recharging…','#4fb0a5');SFX.miss();return}
  S.sonar--;T.r=1;E.rev++;
- if(T.t==='gas'){if(E.shield){E.shield=0;toast('Seismic Sense absorbed the gas pocket!','#86c24f');flt(e,'ABSORBED','#86c24f',true)}else{SFX.gas();flt(e,'GAS!','#e8735a',true);digCollapse()}}
+ if(T.t==='gas'){if(E.shield){E.shield=0;toast('Seismic Sense absorbed the gas pocket!','#86c24f');flt(e,'ABSORBED','#86c24f',true)}else{const v=45*instM();E.inst+=v;SFX.gas();shake(2);flt(e,'GAS! +'+Math.round(v)+'%','#e8735a',true)}}
  else{E.inst+=(4+E.lvl*.4)*instM();loot(T,e)}
  if(E.inst>=100&&!E.over)digCollapse();renderExp()}
 function loot(T,e){const E=S.exp,pr=sk('prosp')?2:1,lm=(1+.15*(E.lvl-1))*pr*4;SFX.reveal();
@@ -544,7 +544,7 @@ function extract(){const E=S.exp;if(!E||E.over)return;const b=E.bag;earn(b.cash)
  const adv=E.rev>=8;if(adv){S.expLvl++;S.stats.best=Math.max(S.stats.best,S.expLvl)}S.exp=null;SFX.loot();shake(1);toast(msg,'#86c24f');if(adv)toast('Scanner reaches Layer '+S.expLvl+' — richer loot, more gas','#c39cf0');else toast('Reveal 8+ tiles to descend a layer','#7c8aa3');dirty();renderExp()}
 function renderExp(){const E=S.exp,el=$('tab-exp'),lv=E?E.lvl:S.expLvl,blk=blockURL(lv);
  let h=`<div class="panel"><div class="row sb"><div><div class="h2">Deep Scan · L${lv}</div><div class="dim sm" style="margin-top:3px">${E?E.g.filter(t=>t.t==='gas').length+' GAS POCKETS HIDDEN':'RUIN DIG · PUSH YOUR LUCK'}</div></div><div style="text-align:right"><div class="dim sm" style="font-weight:900;letter-spacing:.1em">SONAR</div><div class="pips" id="pips"></div><div class="dim sm" id="sonT" style="margin-top:3px"></div></div></div>`;
- if(!E){h+=`<p class="dim" style="margin-top:12px;line-height:1.55;font-size:12px">Every tile costs <b style="color:#4fb0a5">1 sonar</b> and shakes the tunnel. Hit a GAS pocket and the tunnel collapses instantly. Loot is huge, sonar is slow. Numbers count the gas around a tile. <b style="color:#86c24f">Extract</b> before the bar fills, or the haul is buried.</p>
+ if(!E){h+=`<p class="dim" style="margin-top:12px;line-height:1.55;font-size:12px">Every tile costs <b style="color:#4fb0a5">1 sonar</b> and shakes the tunnel. A GAS pocket shakes the tunnel badly (+45%). Two can bury you. Loot is huge, sonar is slow. Numbers count the gas around a tile. <b style="color:#86c24f">Extract</b> before the bar fills, or the haul is buried.</p>
   <div class="legend">${['ore','gem','fossil','circuit','void','bp','shard','key','chest','gas'].map(k=>`<div>${ic(TG[k].s,2)}<span>${TG[k].n}</span></div>`).join('')}</div>
   <button class="btn gn" data-a="dig">Begin Dig</button><button class="btn st" data-a="refill" ${S.gems<3||S.sonar>=sonarMax()?'disabled':''}>Refill Sonar · 3 Gems</button></div>`}
  else{const ip=Math.min(100,E.inst),on=Math.ceil(ip/5);h+=`<div class="row sb" style="margin-top:12px"><span class="sm" style="font-weight:900;letter-spacing:.1em;color:${ip>70?'#e8735a':'#9c8a76'}">INSTABILITY ${Math.floor(ip)}%</span><span class="sm dim">${E.rev}/8 ${E.rev<8?'TO DESCEND':'✓ DESCEND'}</span></div>
@@ -754,7 +754,7 @@ const TUT=[
  {t:'mine',el:'#mgh0',x:'Hire a FOREMAN with gems (from crystals and digs). He pulses for you, weaker than you. His OVERDRIVE (x2 income) only fires when YOU tap it.',ok:1},
  {t:'mine',el:'[data-t="exp"]',x:'Your mine runs by itself now. Open DIG to search ruins for rare artifacts.',d:()=>R.tab==='exp'},
  {t:'exp',el:'[data-a="dig"]',x:'Start a dig.',d:()=>!!S.exp||S.stats.digs>0},
- {t:'exp',el:'.grid',x:'Tap tiles to scan them (1 sonar each). A number shows how many GAS pockets touch that tile, so avoid them: one gas pocket and the whole haul is lost. Reveal 4 tiles.',d:()=>!S.exp||S.exp.rev>=4||S.exp.over,p:()=>S.exp?Math.min(4,S.exp.rev)+'/4':''},
+ {t:'exp',el:'.grid',x:'Tap tiles to scan them (1 sonar each). A number shows how many GAS pockets touch that tile, so avoid them: gas shakes the tunnel badly. Reveal 4 tiles.',d:()=>!S.exp||S.exp.rev>=4||S.exp.over,p:()=>S.exp?Math.min(4,S.exp.rev)+'/4':''},
  {t:'exp',el:'[data-a="extract"]',x:'Every scan shakes the tunnel. Hit EXTRACT to keep your loot before it caves in.',d:()=>S.stats.digs+S.stats.collapsedDigs>=1||!S.exp||S.exp.over},
  {t:'exp',el:'[data-t="sys"]',x:'Nice haul. Now open POWER.',d:()=>R.tab==='sys'},
  {t:'sys',el:'.pw-cells',x:'Your REACTOR powers three things: Extraction (idle income), Refining (bigger pulses) and Radar (more crystals). Move power with + and −.',ok:1},
