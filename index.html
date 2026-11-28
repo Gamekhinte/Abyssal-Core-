@@ -359,6 +359,7 @@ function unlockCost(i){return SHAFTS[i].unlock*(sk('rift')?.6:1)*Math.pow(5,S.as
 const capCombo=()=>10+(sk('over')?5:0);
 const zoneW=s=>Math.max(.1,.24+.02*S.relics.gov-.008*s.combo);
 const perfW=()=>.06+.006*S.relics.gov;
+function refillCost(){if(!S.refill||S.refill.d!==today())S.refill={d:today(),n:0};return Math.round(10*Math.pow(1.6,S.refill.n))}
 const sonarMax=()=>8+2*S.relics.sonar+rl('sonar');
 const sonarInt=()=>Math.max(8,15-1.2*S.relics.sonar);
 const instM=()=>1-.08*S.relics.stab;
@@ -558,7 +559,7 @@ function renderExp(){const E=S.exp,el=$('tab-exp'),lv=E?E.lvl:S.expLvl,blk=block
  let h=`<div class="panel"><div class="row sb"><div><div class="h2">Deep Scan · L${lv}</div><div class="dim sm" style="margin-top:3px">${E?E.g.filter(t=>t.t==='gas').length+' GAS POCKETS HIDDEN':'RUIN DIG · PUSH YOUR LUCK'}</div></div><div style="text-align:right"><div class="dim sm" style="font-weight:900;letter-spacing:.1em">SONAR</div><div class="pips" id="pips"></div><div class="dim sm" id="sonT" style="margin-top:3px"></div></div></div>`;
  if(!E){h+=`<p class="dim" style="margin-top:12px;line-height:1.55;font-size:12px">${S.lang==='de'?'Jedes Feld kostet <b style="color:#4fb0a5">1 Sonar</b> und lässt den Tunnel wackeln. Eine GASTASCHE erschüttert ihn stark (+45%), zwei können dich begraben. Die Beute ist riesig, das Sonar lädt langsam. Zahlen zeigen das Gas um ein Feld. <b style="color:#86c24f">Bergen</b>, bevor der Balken voll ist, sonst ist alles weg.':'Every tile costs <b style="color:#4fb0a5">1 sonar</b> and shakes the tunnel. A GAS pocket shakes the tunnel badly (+45%). Two can bury you. Loot is huge, sonar is slow. Numbers count the gas around a tile. <b style="color:#86c24f">Extract</b> before the bar fills, or the haul is buried.'}</p>
   <div class="legend">${['ore','gem','fossil','circuit','void','bp','shard','key','chest','bomb','battery','jackpot','gas'].map(k=>`<div>${ic(TG[k].s,2)}<span>${TG[k].n}</span></div>`).join('')}</div>
-  <button class="btn gn" data-a="dig">Begin Dig</button><button class="btn st" data-a="refill" ${S.gems<3||S.sonar>=sonarMax()?'disabled':''}>Refill Sonar · 3 Gems</button></div>`}
+  <button class="btn gn" data-a="dig">Begin Dig</button><button class="btn st" data-a="refill" ${S.gems<refillCost()||S.sonar>=sonarMax()?'disabled':''}>Refill Sonar · ${refillCost()} Gems</button></div>`}
  else{const ip=Math.min(100,E.inst),on=Math.ceil(ip/5);h+=`<div class="row sb" style="margin-top:12px"><span class="sm" style="font-weight:900;letter-spacing:.1em;color:${ip>70?'#e8735a':'#9c8a76'}">INSTABILITY ${Math.floor(ip)}%</span><span class="sm dim">${E.rev}/8 ${E.rev<8?'TO DESCEND':'✓ DESCEND'}</span></div>
   <div class="inst">${Array.from({length:20},(_,k)=>`<i class="${k<on?'on'+(k>=14?' hot':''):''}"></i>`).join('')}</div>
   <div class="bag"><span style="color:#ffb000">${ic('coin',2)}$${fmt(E.bag.cash)}</span>${E.bag.gems?`<span style="color:#9fe3da">${ic('gem',2)}${E.bag.gems}</span>`:''}${Object.keys(MAT).filter(k=>E.bag[k]).map(k=>`<span style="color:${MAT[k].c}">${ic(MAT[k].s,2)}${E.bag[k]}</span>`).join('')}${E.shield?'<span style="color:#86c24f">SHIELD</span>':''}</div>
@@ -567,7 +568,7 @@ function renderExp(){const E=S.exp,el=$('tab-exp'),lv=E?E.lvl:S.expLvl,blk=block
   if(E.over)h+=`<div class="over"><div class="h2" style="color:#e8735a;font-size:20px">Tunnel Collapsed</div><p class="dim sm" style="margin:8px 0 2px">The haul is buried under the rock.</p><button class="btn gn" data-a="dig" style="max-width:220px">New Dig</button><button class="btn st" data-a="clearDig" style="max-width:220px">Back</button></div>`;
   else h+=`<div class="ctl"><button class="btn st ${R.scan?'on':''}" data-a="scan">Scan · 3</button><button class="btn st ${R.flag?'on':''}" data-a="flag">Mark</button><button class="btn gn" data-a="extract">Extract</button></div>
    <p class="dim sm" style="margin-top:9px;text-align:center">${R.scan?'TAP A TILE: REVEALS GAS IN A 3×3 AREA':R.flag?'TAP TILES TO MARK SUSPECTED GAS':'+1 SONAR EVERY '+sonarInt()+'S'}</p>
-   <button class="btn st" data-a="refill" ${S.gems<3||S.sonar>=sonarMax()?'disabled':''} style="padding:10px;font-size:11px">Refill Sonar · 3 Gems</button>`;
+   <button class="btn st" data-a="refill" ${S.gems<refillCost()||S.sonar>=sonarMax()?'disabled':''} style="padding:10px;font-size:11px">Refill Sonar · ${refillCost()} Gems</button>`;
   h+='</div>'}
  el.innerHTML=h;updSonar()}
 function updSonar(){const p=$('pips');if(!p)return;const m=sonarMax();if(p.children.length!==m)p.innerHTML='<i></i>'.repeat(m);for(let k=0;k<m;k++)p.children[k].className=k<S.sonar?'on':'';$('sonT').textContent=S.sonar>=m?'FULL':'+1 IN '+Math.ceil(sonarInt()-S.sonarT)+'S'}
@@ -830,7 +831,7 @@ const DE={
 "The readings... it is not a monster. It is a seed. A whole world, waiting to grow.":"Die Messwerte... es ist kein Monster. Es ist ein Samen. Eine ganze Welt, die wachsen will.",
 "BURY ME DEEPER, OPERATOR. MAKE ME STRONGER. AND I WILL MAKE YOU RICH BEYOND MEASURE.":"VERGRAB MICH TIEFER, OPERATOR. MACH MICH STÄRKER. UND ICH MACHE DICH UNERMESSLICH REICH.",
 "Head Office wants a report. I am writing: 'Operator befriended the planet.' Let's go again. Deeper.":"Die Zentrale will einen Bericht. Ich schreibe: 'Operator hat sich mit dem Planeten angefreundet.' Nochmal. Tiefer."};
-const DERX=[[/^Needs \$(\S+) this run$/,'Braucht $$$1 in diesem Lauf'],[/^(\d+) GAS POCKETS HIDDEN$/,'$1 VERSTECKTE GASTASCHEN'],[/^INSTABILITY (\d+)%$/,'INSTABILITÄT $1%'],[/^(\d+)\/8 TO DESCEND$/,'$1/8 BIS ZUR NÄCHSTEN EBENE'],[/^(\d+)\/8 ✓ DESCEND$/,'$1/8 ✓ TIEFER'],[/^\+1 SONAR EVERY (\d+)S$/,'+1 SONAR ALLE $1S'],[/^\+1 IN (\d+)S$/,'+1 IN $1S'],
+const DERX=[[/^Refill Sonar · (\d+) Gems$/,'Sonar auffüllen · $1 Gems'],[/^Needs \$(\S+) this run$/,'Braucht $$$1 in diesem Lauf'],[/^(\d+) GAS POCKETS HIDDEN$/,'$1 VERSTECKTE GASTASCHEN'],[/^INSTABILITY (\d+)%$/,'INSTABILITÄT $1%'],[/^(\d+)\/8 TO DESCEND$/,'$1/8 BIS ZUR NÄCHSTEN EBENE'],[/^(\d+)\/8 ✓ DESCEND$/,'$1/8 ✓ TIEFER'],[/^\+1 SONAR EVERY (\d+)S$/,'+1 SONAR ALLE $1S'],[/^\+1 IN (\d+)S$/,'+1 IN $1S'],
  [/^(.+) overheated\. Venting 4s\.$/,'$1 überhitzt. Kühlt 4s ab.'],[/^Breakthrough! (.+) is online$/,'Durchbruch! $1 ist in Betrieb'],[/^Crafted (.+) \(Lv (\d+)\)$/,'$1 hergestellt (Lv $2)'],[/^Research started: (.+)$/,'Forschung gestartet: $1'],[/^Research complete: (.+)$/,'Forschung fertig: $1'],[/^Skill unlocked: (.+)$/,'Skill freigeschaltet: $1'],[/^ACHIEVEMENT: (.+) \(\+2% income\)$/,'ERFOLG: $1 (+2% Einkommen)'],
  [/^Foreman hired for (.+)!$/,'Vorarbeiter für $1 eingestellt!'],[/^Foreman trained to Lv (\d+)$/,'Vorarbeiter auf Lv $1 trainiert'],[/^ROCK GOLEM blocks the (.+)! Tap it fast!$/,'FELSGOLEM blockiert $1! Schnell antippen!'],[/^Golem smashed! (.*)$/,'Golem zerschlagen! $1'],[/^Need (\d+) gems\. Crack crystals or dig\.$/,'Du brauchst $1 Gems. Knack Kristalle oder grab.'],
  [/^Land (\d+) PERFECT pulses$/,'Lande $1 PERFEKTE Pulses'],[/^Crack (\d+) crystals$/,'Knacke $1 Kristalle'],[/^Extract (\d+) digs$/,'Berge $1 Grabungen'],[/^Smash (\d+) Rock Golems$/,'Zerschlage $1 Felsgolems'],[/^Buy (\d+) upgrades$/,'Kaufe $1 Upgrades'],[/^Reach a x(\d+) combo$/,'Erreiche eine x$1 Combo'],[/^Open (\d+) treasure chests$/,'Öffne $1 Schatztruhen'],
@@ -905,7 +906,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'up':buyUp(+d.i,d.k,e);break;case'unlock':unlockShaft(+d.i);break;
  case'dig':newDig();break;case'clearDig':S.exp=null;renderExp();break;case'tile':tapTile(+d.i,e);break;
  case'scan':R.scan=!R.scan;R.flag=false;SFX.tap();renderExp();break;case'flag':R.flag=!R.flag;R.scan=false;SFX.tap();renderExp();break;
- case'extract':extract();break;case'refill':if(S.gems>=3&&S.sonar<sonarMax()){S.gems-=3;S.sonar=sonarMax();SFX.scan();renderExp()}break;
+ case'extract':extract();break;case'refill':{const c=refillCost();if(S.gems>=c&&S.sonar<sonarMax()){S.gems-=c;S.refill.n++;S.sonar=sonarMax();SFX.scan();renderExp()}}break;
  case'pw':setPower(d.n,+d.d);break;case'preset':preset(d.m);break;
  case'reactor':{const c=reactorCost();if(S.gems>=c&&S.power.max<15){S.gems-=c;S.power.max++;SFX.loot();shake(1);toast('Reactor expanded to '+S.power.max+' cells','#4fb0a5');renderSys()}break}
  case'craft':craft(d.k);break;case'skill':buySkill(d.k);break;case'collapse':collapse();break;
