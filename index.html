@@ -245,6 +245,7 @@ nav button{font-size:8px}
 #fight.sh .heart img{filter:grayscale(1) brightness(.6);outline:4px solid #c39cf0;outline-offset:6px;border-radius:50%}
 .fs{font-weight:900;letter-spacing:.1em;color:#fff}
 .up.best{border-color:var(--yl);position:relative}.up.best:after{content:'BEST';position:absolute;top:-8px;right:4px;font-size:8px;font-weight:900;background:var(--yl);color:#1a1210;padding:1px 4px;border:2px solid var(--ink);letter-spacing:.08em}
+.regs{display:flex;gap:4px;margin-top:10px}.regs i{flex:1;height:10px;border:2px solid var(--ink);opacity:.25}.regs i.done{opacity:.7}.regs i.on{opacity:1;animation:blink 1s steps(2) infinite}
 </style>
 </head>
 <body>
@@ -343,7 +344,7 @@ function merge(a,b){if(Array.isArray(a)){if(!Array.isArray(b))return a;return a.
 function gMult(){let m=(1+.04*S.dmTotal)*(1+.1*S.relics.bit)*(1+.05*S.relics.drone)*Math.pow(1.5,sk('quant'));if(sk('sing'))m*=3;return m*(1+.02*Object.keys(S.ach).length)*Math.pow(3,S.asc||0)}
 function shaftCalc(i,noFrz){const s=S.shafts[i],d=SHAFTS[i],em=1+.15*S.power.ext;
  const prod=s.lv*1.2*Math.pow(2,Math.floor(s.lv/20))*em;
- const cap=5*Math.pow(1.4,s.el-1)*em*(1+.1*rl('elev'));
+ const cap=5*Math.pow(1.4,s.el-1)*em*(1+.1*rl('elev'))*(rk('cold')?.7:1);
  const pm=(1+.25*(s.pr-1))*Math.pow(2,Math.floor(s.pr/10));
  const val=d.val*pm*(1+.08*S.power.ref)*gMult()*(!noFrz&&s.frz>Date.now()?3:1)*(s.od>Date.now()?2:1)*(R.boss&&R.boss.i===i?.2:1)*(R.rush>Date.now()?5:1);
  const flow=Math.min(prod,cap);return{prod,cap,flow,pm,val,inc:flow*val,lim:cap<prod}}
@@ -362,10 +363,10 @@ const zoneW=s=>Math.max(.1,.24+.02*S.relics.gov-.008*s.combo);
 const perfW=()=>.06+.006*S.relics.gov;
 function refillCost(){if(!S.refill||S.refill.d!==today())S.refill={d:today(),n:0};return Math.round(10*Math.pow(1.6,S.refill.n))}
 const sonarMax=()=>8+2*S.relics.sonar+rl('sonar');
-const sonarInt=()=>Math.max(8,15-1.2*S.relics.sonar);
+const sonarInt=()=>Math.max(8,15-1.2*S.relics.sonar)*(rk('glass')?.8:1);
 const instM=()=>1-.08*S.relics.stab;
 const needDM=()=>1e10*Math.pow(8,S.collapses);
-const dmGain=()=>S.runEarned<needDM()?0:Math.floor(3+4*Math.log10(S.runEarned/needDM()));
+const dmGain=()=>S.runEarned<needDM()?0:Math.floor((3+4*Math.log10(S.runEarned/needDM()))*(rk('hollow')?1.5:1));
 const reactorCost=()=>Math.round(4*Math.pow(1.8,S.power.max-3));
 
 /* ================= AUDIO ================= */
@@ -501,7 +502,7 @@ function pulse(i,e){const s=S.shafts[i];if(!s||!s.u)return;const now=Date.now();
  if(s.over>now){SFX.miss();flt(e,'COOLING','#e8735a');return}
  if(now-(s.lastP||0)<120)return;s.lastP=now;
  const p=R.np[i],zw=zoneW(s),d=Math.abs(p-s.zc);
- if(d<=zw/2){const perf=d<=perfW()/2;s.combo=Math.min(capCombo(),s.combo+1);s.lastHit=now;const amt=burst(i,s.combo,perf);earn(amt);s.heat+=perf?10:18;S.stats.pulses++;if(perf){S.stats.perfect++;dc('perfect')}S.stats.maxCombo=Math.max(S.stats.maxCombo,s.combo);dcMax('combo',s.combo);
+ if(d<=zw/2){const perf=d<=perfW()/2;s.combo=Math.min(capCombo(),s.combo+1);s.lastHit=now;const amt=burst(i,s.combo,perf);earn(amt);s.heat+=(perf?10:18)*(rk('ember')?1.4:1);S.stats.pulses++;if(perf){S.stats.perfect++;dc('perfect')}S.stats.maxCombo=Math.max(S.stats.maxCombo,s.combo);dcMax('combo',s.combo);
   flt(e,(perf?'PERFECT +$':'+$')+fmt(amt),perf?'#f2c14e':'#a8d86e',perf);chips(i,perf?18:8,SHAFTS[i].ore);
   if(perf){SFX.perfect();shake(1);parts(e,'#f2c14e',10);R.sf=R.sf||[];R.sf[i]=Date.now()+90}else{SFX.good(s.combo);parts(e,SHAFTS[i].ore,5);vib(8)}btnFx(i,'ok');if([3,5,10,15].includes(s.combo))comboCall(s.combo);
   let nz=.5;for(let g=0;g<12;g++){nz=.22+Math.random()*.56;if(Math.abs(nz-R.np[i])>=.18)break}s.zc=nz}
@@ -521,13 +522,13 @@ function mountAnom(a){const L=$('al'+a.i);if(!L)return;const b=document.createEl
 function hitAnom(id,e){const a=R.anoms.find(x=>x.id===id);if(!a)return;a.hp--;SFX.crack();parts(e||a.el,'#c39cf0',5);if(a.hp<=0){crackAnom(a,e||a.el);return}
  if(a.el){a.el.querySelector('small').textContent=a.hp;a.el.classList.add('hit');setTimeout(()=>a.el&&a.el.classList.remove('hit'),90)}}
 function crackAnom(a,e){const p=pos(e);R.anoms=R.anoms.filter(x=>x!==a);if(a.el)a.el.remove();S.stats.anoms++;dc('anom');
- const lm=(1+.3*S.relics.lens)*(1+.1*rl('mag'))*(1+.2*S.power.rad)*(1+.25*S.power.ref),r=Math.random();
+ const lm=(1+.3*S.relics.lens)*(1+.1*rl('mag'))*(rk('cold')?1.5:1)*(1+.2*S.power.rad)*(1+.25*S.power.ref),r=Math.random();
  if(r<.5){const amt=Math.max(2500,totalInc()*rnd(15,30))*lm;earn(amt);flt(p,'+$'+fmt(amt),'#f2c14e',true)}
  else if(r<.8){const g=Math.max(1,Math.round((1+a.i*.5)*rnd(.7,1.4)));S.gems+=g;flt(p,'+'+g+' GEMS','#9fe3da',true)}
  else{S.shafts[a.i].frz=Date.now()+15000;flt(p,'FRENZY x3!','#86c24f',true);toast(SHAFTS[a.i].n+' FRENZY: x3 value for 15s','#86c24f')}
  chips(a.i,14,'#c39cf0');parts(p,'#c39cf0',12);SFX.loot();shake(1);dirty()}
 /* ================= EXPLORE ================= */
-function newDig(){const lvl=S.expLvl,gas=Math.min(11,5+Math.floor(lvl/2)),pool=[];for(let k=0;k<gas;k++)pool.push('gas');
+function newDig(){const lvl=S.expLvl,gas=Math.min(11,5+Math.floor(lvl/2))+(rk('glass')?2:0),pool=[];for(let k=0;k<gas;k++)pool.push('gas');
  pool.push('fossil','fossil','circuit','circuit','shard','shard','gem','gem','gem');if(lvl>=2)pool.push('void');if(lvl>=4)pool.push('void','fossil');if(lvl>=6)pool.push('void','circuit');if(Math.random()<.75)pool.push('bp');if(lvl>=3)pool.push('key','chest');pool.push('battery');if(lvl>=2)pool.push('bomb');if(Math.random()<.15)pool.push('jackpot');
  while(pool.length<36)pool.push(Math.random()<.78?'ore':'empty');
  for(let k=pool.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[pool[k],pool[j]]=[pool[j],pool[k]]}
@@ -544,7 +545,7 @@ function tapTile(idx,e){const E=S.exp;if(!E||E.over)return;const T=E.g[idx];if(T
  if(T.t==='gas'){if(E.shield){E.shield=0;toast('Seismic Sense absorbed the gas pocket!','#86c24f');flt(e,'ABSORBED','#86c24f',true)}else{const v=45*instM();E.inst+=v;SFX.gas();shake(2);flt(e,'GAS! +'+Math.round(v)+'%','#e8735a',true)}}
  else{E.inst+=(4+E.lvl*.4)*instM();loot(T,e)}
  if(E.inst>=100&&!E.over)digCollapse();renderExp()}
-function loot(T,e){const E=S.exp,pr=sk('prosp')?2:1,lm=(1+.15*(E.lvl-1))*pr*4;SFX.reveal();
+function loot(T,e){const E=S.exp,pr=sk('prosp')?2:1,lm=(1+.15*(E.lvl-1))*pr*4*(rk('glass')?1.5:1);SFX.reveal();
  if(T.t==='ore'||T.t==='empty'){const amt=Math.max(T.t==='ore'?3000:500,totalInc(true)*(T.t==='ore'?rnd(8,18):rnd(1,3)))*lm;E.bag.cash+=amt;flt(e,'+$'+fmt(amt),'#f2c14e')}
  else if(T.t==='bomb'){flt(e,'BOOM!','#f2c14e',true);SFX.collapse();shake(2);nbr(E.g.indexOf(T)).forEach(j=>{const N=E.g[j];if(N.r)return;if(N.t==='gas'){N.k=1}else{N.r=1;E.rev++;loot(N,e)}})}
  else if(T.t==='battery'){S.sonar=Math.min(sonarMax(),S.sonar+3);flt(e,'+3 SONAR','#a8d86e',true);SFX.scan()}
@@ -603,7 +604,7 @@ function renderCore(){const g=dmGain();let h=`<div class="panel" style="text-ali
  for(const s of SKILLS){if(s.t!==t){t=s.t;h+=`<div class="tier">— TIER ${['','I','II','III'][t]} —</div>`}const l=sk(s.k),av=skAvail(s),maxd=l>=s.max,c=skCost(s);
   h+=`<div class="skill ${l?'own':''} ${av?'':'lk'}"><div class="ri"><b>${s.n}</b>${s.max>1?`<span class="lvl">${l}/${s.max}</span>`:''}<small>${s.d}${!av?' · needs '+s.req.map(r=>SKILLS.find(x=>x.k===r).n).join(' + '):''}</small></div>
   <button class="btn ${maxd?'st':'pu'}" data-a="skill" data-k="${s.k}" ${maxd||!av||S.dm<c?'disabled':''}>${maxd?'Owned':c+' DM'}</button></div>`}
- $('tab-core').innerHTML=h+'</div>'+heartPanel()}
+ $('tab-core').innerHTML=regPanel()+h+'</div>'+heartPanel()}
 function buySkill(k){const s=SKILLS.find(x=>x.k===k),c=skCost(s);if(sk(k)>=s.max||!skAvail(s)||S.dm<c)return;S.dm-=c;S.skills[k]=sk(k)+1;SFX.loot();shake(1);toast('Skill unlocked: '+s.n,'#9a6bd6');renderCore()}
 function collapse(){const g=dmGain();if(g<1)return;const now=Date.now();if(!R.confirm.col||now-R.confirm.col>3000){R.confirm.col=now;$('colBtn').textContent='Tap again to confirm';return}R.confirm.col=0;
  {const d=(Date.now()-(S.runStart||Date.now()))/1000;if(d>5&&(!S.rec.fastCol||d<S.rec.fastCol))S.rec.fastCol=d}S.runStart=Date.now();S.dm+=g;S.dmTotal+=g;S.collapses++;S.shafts=freshShafts();S.cash=2000;S.runEarned=0;S.expLvl=1;S.exp=null;if(sk('deep')){S.shafts[1].u=true;S.cash=1e5}
@@ -627,8 +628,8 @@ function settings(){const st=S.stats;modal(`<div class="mh">Settings</div>
  <button class="btn rd" data-a="reset" id="rstBtn">Wipe Save</button><button class="btn st" data-a="close">Close</button>`)}
 function doExport(){const s=encodeSave();modal(`<div class="mh">Export Save</div><p>Copy this string somewhere safe.</p><textarea id="exT" readonly>${s}</textarea><button class="btn" data-a="copy">Copy</button><button class="btn st" data-a="settings">Back</button>`);setTimeout(()=>{const t=$('exT');t&&t.select()},50)}
 function doCopy(){const t=$('exT');if(!t)return;t.select();t.setSelectionRange(0,99999);let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(()=>toast('Copied','#86c24f'),()=>{});else toast(ok?'Copied':'Select and copy manually','#86c24f')}
-function doImport(){const t=$('imT');if(!t)return;try{const o=JSON.parse(decodeURIComponent(escape(atob(t.value.trim()))));if(!o||!o.shafts)throw 0;S=merge(fresh(),o);R.anoms=[];save();closeModal();setTab('mine');toast('Save imported','#86c24f')}catch(e){toast('Invalid save string','#b8432f')}}
-function doReset(){const now=Date.now();if(!R.confirm.rst||now-R.confirm.rst>3000){R.confirm.rst=now;$('rstBtn').textContent='Tap again: deletes everything';return}try{localStorage.removeItem(SAVE_KEY)}catch(e){}S=fresh();R.anoms=[];closeModal();setTab('mine');save();intro()}
+function doImport(){const t=$('imT');if(!t)return;try{const o=JSON.parse(decodeURIComponent(escape(atob(t.value.trim()))));if(!o||!o.shafts)throw 0;S=merge(fresh(),o);applyRegion();R.anoms=[];save();closeModal();setTab('mine');toast('Save imported','#86c24f')}catch(e){toast('Invalid save string','#b8432f')}}
+function doReset(){const now=Date.now();if(!R.confirm.rst||now-R.confirm.rst>3000){R.confirm.rst=now;$('rstBtn').textContent='Tap again: deletes everything';return}try{localStorage.removeItem(SAVE_KEY)}catch(e){}S=fresh();applyRegion();R.anoms=[];closeModal();setTab('mine');save();intro()}
 function toggleMute(){S.muted=!S.muted;$('muteBtn').textContent=S.muted?'OFF':'SND';if(!S.muted)SFX.buy();if($('modal').classList.contains('on')&&$('rstBtn'))settings()}
 function intro(){if(S.lang==='de')return modal(`<div class="mh">Schicht-Briefing</div><p>Du leitest einen Tiefbohr-Außenposten. Die Crew gräbt von selbst, aber du verdienst viel mehr, wenn du selbst mitspielst:</p><ul><li><b style="color:#e8735a">PULSE</b> drücken, wenn die Nadel im <b style="color:#86c24f">grünen</b> Bereich ist. Die gelbe Mitte ist PERFEKT. Combos bringen mehr, aber achte auf die Hitze.</li><li>Tippe lila <b style="color:#c39cf0">Kristalle</b> in den Tunneln an: Geld, Gems oder RAUSCH.</li><li><b>Graben</b>: Suche Artefakte in Ruinen. Raus, bevor der Tunnel einstürzt.</li><li>Zerschlage <b style="color:#c3cbd0">Felsgolems</b>, die deine Schächte blockieren.</li><li><b>Energie</b>: Reaktor und Relikte. <b>Jobs</b>: Missionen, Forschung, Erfolge. <b>Kern</b>: Prestige.</li></ul><p class="dim sm">Funktioniert offline. Die Crew gräbt weiter, wenn das Spiel zu ist.</p><button class="btn gn" data-a="close">Schicht starten</button>`);modal(`<div class="mh">Shift Briefing</div><p>You run a deep-drilling outpost. The crew digs on its own, but you earn far more by working the controls:</p>
  <ul><li><b style="color:#e8735a">PULSE</b> each shaft when the needle is in the <b style="color:#86c24f">green</b> band. The yellow center is a PERFECT hit. Chain combos, but watch the heat.</li>
@@ -636,7 +637,7 @@ function intro(){if(S.lang==='de')return modal(`<div class="mh">Schicht-Briefing
  <li><b>Dig</b>: search ruins for artifacts. Get out before the tunnel caves in.</li><li>Smash <b style="color:#c3cbd0">Rock Golems</b> that block your shafts.</li>
  <li><b>Power</b>: reactor and relics. <b>Jobs</b>: daily missions, research, achievements. <b>Core</b>: prestige.</li></ul>
  <p class="dim sm">Works offline. The crew keeps digging while the game is closed.</p><button class="btn gn" data-a="close">Start Shift</button>`)}
-function offline(sec){if(sec<5)return;const eff=Math.min(1,(sk('lattice')?1:.75)+.1*rl('night')),cap=sk('lattice')?12*3600:4*3600,t=Math.min(sec,cap),amt=totalInc(true)*t*eff;earn(amt);
+function offline(sec){if(sec<5)return;const eff=Math.min(1,(sk('lattice')?1:.75)+.1*rl('night')),cap=sk('lattice')?12*3600:4*3600,t=Math.min(sec,cap),amt=totalInc(true)*t*eff*(rk('hollow')?.5:1);earn(amt);
  S.sonar=Math.min(sonarMax(),S.sonar+Math.floor(t/sonarInt()));S.shafts.forEach(s=>{s.heat=0;s.combo=0});
  if(sec>=60)modal(`<div class="mh">Welcome Back</div><p>You were away <b>${fmtT(sec)}</b>${sec>cap?` (capped at ${fmtT(cap)})`:''}. The night crew kept digging at ${eff*100}% speed:</p><div class="big-num">+$${fmt(amt)}</div><p class="dim sm">Sonar recharged.${sk('lattice')?'':' Get Offline Lattice in the Core tree for 8h at 100%.'}</p><button class="btn gn" data-a="close">Collect</button>`);dirty()}
 
@@ -670,7 +671,7 @@ function mountBoss(){const B=R.boss;if(!B)return;const L=$('al'+B.i);if(!L)retur
 function updBoss(){const B=R.boss;if(!B)return;const h=$('bhp');if(h)h.style.width=(B.hp/B.max*100)+'%';const t=$('bt');if(t)t.textContent=Math.ceil((B.until-Date.now())/1000)+'s'}
 function hitBoss(e,dmg){const B=R.boss;if(!B)return;B.hp-=(dmg||1)*(1+.5*rl('boss'));SFX.crack();if(e)parts(e,'#c3cbd0',4);chips(B.i,3,'#7d868d');
  if(B.el){B.el.classList.remove('hit');void B.el.offsetWidth;B.el.classList.add('hit')}
- if(B.hp<=0){const p=pos(e||B.el),amt=Math.max(50000,totalInc()*rnd(50,80)*(1+B.i*.2)),g=3+B.i*2;earn(amt);S.gems+=g;let ex='';
+ if(B.hp<=0){const p=pos(e||B.el),amt=Math.max(50000,totalInc()*rnd(50,80)*(1+B.i*.2))*(rk('ember')?2:1),g=(3+B.i*2)*(rk('ember')?2:1);earn(amt);S.gems+=g;let ex='';
   if(Math.random()<.45){S.mats.bp++;ex=' + Blueprint'}else if(Math.random()<.5){S.mats.shard++;ex=' + Relic Shard'}
   if(B.el)B.el.remove();R.boss=null;S.stats.bosses++;dc('boss');SFX.collapse();shake(3);flt(p,'+$'+fmt(amt),'#f2c14e',true);setTimeout(()=>flt(p,'+'+g+' GEMS'+ex,'#9fe3da',true),250);parts(p,'#c3cbd0',18);toast('Golem smashed! +'+g+' gems'+ex,'#86c24f');dirty()}else updBoss()}
 /* chest */
@@ -701,7 +702,7 @@ function checkAch(){for(const a of ACH)if(!S.ach[a.id]&&a.c()){S.ach[a.id]=1;SFX
 /* feature tick */
 function featTick(dt,now){
  for(let i=0;i<NS;i++){const s=S.shafts[i];if(!S.mgr[i]||!s.u||s.over>now)continue;R.mt=R.mt||[];R.mt[i]=(R.mt[i]||0)+dt;if(R.mt[i]>=mgrInt(i)){R.mt[i]=0;const amt=burst(i,0,false)*(.35+.05*S.mgr[i])*(1+.1*rl('mgr'));earn(amt);chips(i,4,SHAFTS[i].ore);if(R.tab==='mine'&&R.mgrF!==Math.floor(now/2500)){R.mgrF=Math.floor(now/2500);const c=$('cv'+i);if(c)flt(c,'FOREMAN +$'+fmt(amt),'#4fb0a5')}}}
- R.bossT=(R.bossT===undefined?150:R.bossT)-dt;if(R.bossT<=0&&!R.boss){R.bossT=rnd(220,340);if(S.stats.pulses>=5)spawnBoss()}
+ R.bossT=(R.bossT===undefined?150:R.bossT)-dt;if(R.bossT<=0&&!R.boss){R.bossT=rnd(220,340)*(rk('ember')?.65:1);if(S.stats.pulses>=5)spawnBoss()}
  if(R.boss){if(R.boss.until<now){if(R.boss.el)R.boss.el.remove();R.boss=null;toast('The golem wandered off into the dark.','#9c8a76')}else if(Math.floor(now/250)!==R.bt2){R.bt2=Math.floor(now/250);updBoss()}}
  const c=S.res.cur;if(c&&now>=c.end){S.res.lv[c.k]=rl(c.k)+1;S.res.cur=null;S.stats.research++;SFX.loot();toast('Research complete: '+RES.find(r=>r.k===c.k).n,'#4fb0a5');dirty()}
  R.achT=(R.achT||0)+dt;if(R.achT>1){R.achT=0;checkAch();ensureDaily();storyCheck()}}
@@ -729,6 +730,25 @@ setInterval(()=>{if(!S.music||S.muted||!AC||AC.state!=='running'||document.hidde
 
 function btnFx(i,c){const b=document.querySelector('[data-p="'+i+'"]');if(!b)return;b.classList.remove('ok','bad');void b.offsetWidth;b.classList.add(c)}
 function comboCall(n){const d=document.createElement('div');d.className='ccall';d.innerHTML='COMBO <b>x'+n+'</b>'+(n>=10?'<small>ON FIRE</small>':'');document.body.appendChild(d);setTimeout(()=>d.remove(),900);[0,.08,.16].forEach((t,k)=>tone(440*Math.pow(1.26,k)*(1+n/20),.18,'square',.05,1.2,t));if(n>=10)shake(2)}
+/* ================= REGIONS (REBIRTH) ================= */
+const REG=[
+ {k:'base',hue:0,n:'Outpost 9',nd:'Außenposten 9',boss:'THE HEART',bd:'DAS HERZ',r:'No special rules.',rd:'Keine Sonderregeln.',s:null},
+ {k:'cold',hue:175,n:'Frozen Moon',nd:'Gefrorener Mond',boss:'THE FROST WARDEN',bd:'DER FROSTWÄCHTER',r:'Elevators -30% · crystals 30% more often, +50% crystal cash',rd:'Aufzüge -30% · Kristalle 30% öfter, +50% Kristall-Geld',s:['Frost Crust','Ice Basalt','Cryo Cavern','Cold Magma','Silent Rift','Glacier Heart','Moon City']},
+ {k:'ember',hue:-22,n:'Ember World',nd:'Glutwelt',boss:'THE EMBER KING',bd:'DER GLUTKÖNIG',r:'Heat +40% per pulse · golems come more often and pay double',rd:'Hitze +40% pro Pulse · Golems kommen öfter und zahlen doppelt',s:['Ash Fields','Obsidian Seam','Fire Opals','Lava Lake','Smoke Rift','Cinder Vault','Forge City']},
+ {k:'glass',hue:28,n:'Glass Desert',nd:'Glaswüste',boss:'THE GLASS SPHINX',bd:'DIE GLAS-SPHINX',r:'+2 gas per dig · dig loot +50% · sonar 20% faster',rd:'+2 Gas pro Grabung · Grabungsbeute +50% · Sonar 20% schneller',s:['Sand Dunes','Glass Seam','Prism Cave','Sun Core','Mirage Rift','Salt Cavern','Pharaoh City']},
+ {k:'hollow',hue:235,n:'The Hollow',nd:'Die Leere',boss:'THE HOLLOW ONE',bd:'DAS LEERE WESEN',r:'Offline income halved · +50% Dark Matter',rd:'Offline-Einkommen halbiert · +50% Dunkle Materie',s:['Bone Dust','Shadow Seam','Echo Cavern','Black Fire','The Maw','Dream Ice','City of None']}];
+const BASE_SH=SHAFTS.map(d=>({n:d.n,c:d.c,ore:d.ore,rock:d.rock.slice()}));
+const reg=()=>REG[(S.asc||0)%REG.length],rk=k=>reg().k===k,cycle=()=>Math.floor((S.asc||0)/REG.length)+1;
+function hueHex(h,deg){if(!deg)return h;let r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.slice(3,5),16)/255,b=parseInt(h.slice(5,7),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let hh=0,s=0;
+ if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);hh=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;hh/=6}hh=((hh*360+deg)%360+360)%360/360;
+ const f=(p,q,t)=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p};let R2,G2,B2;if(!s){R2=G2=B2=l}else{const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;R2=f(p,q,hh+1/3);G2=f(p,q,hh);B2=f(p,q,hh-1/3)}
+ return'#'+[R2,G2,B2].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')}
+function applyRegion(){const R0=reg();SHAFTS.forEach((d,i)=>{const B=BASE_SH[i];d.n=R0.s?R0.s[i]:B.n;d.c=hueHex(B.c,R0.hue);d.ore=hueHex(B.ore,R0.hue);d.rock=B.rock.map(h=>hueHex(h,R0.hue))});for(const k in TEX)delete TEX[k]}
+const regName=()=>S.lang==='de'?reg().nd:reg().n,regBoss=()=>S.lang==='de'?reg().bd:reg().boss,regRule=()=>S.lang==='de'?reg().rd:reg().r;
+function regPanel(){const de=S.lang==='de';return`<div class="panel"><div class="row sb"><div class="h2">${de?'Gebiet':'Region'} ${(S.asc||0)%REG.length+1}/${REG.length}</div><div class="res" style="color:#c39cf0">${de?'RUNDE':'CYCLE'} ${cycle()} · REBIRTH ${S.asc||0}</div></div>
+ <div style="font-size:18px;font-weight:900;margin-top:8px;color:${SHAFTS[2].c};text-shadow:2px 2px 0 #000">${regName().toUpperCase()}</div><p class="dim sm" style="margin-top:4px;line-height:1.5">${de?'Sonderregel':'Rule'}: ${regRule()}</p>
+ <div class="regs">${REG.map((r,j)=>`<i class="${j===(S.asc||0)%REG.length?'on':j<(S.asc||0)%REG.length||cycle()>1?'done':''}" style="background:${hueHex('#4fb0a5',r.hue)}"></i>`).join('')}</div></div>`}
+
 /* ================= EVENTS · FINALE · RECORDS ================= */
 function spawnCart(){if(R.cartEl)return;const c=document.createElement('button');c.className='cart';c.dataset.ct=1;c.innerHTML=`<img class="px" src="${SP.cart}" width="70" height="50"><small>TAP!</small>`;document.body.appendChild(c);R.cartEl=c;SFX.spawn();setTimeout(()=>{if(R.cartEl===c){c.remove();R.cartEl=null}},7000)}
 function hitCart(e){const c=R.cartEl;if(!c)return;c.remove();R.cartEl=null;const amt=Math.max(1e4,totalInc()*rnd(40,80));earn(amt);let g='';if(Math.random()<.35){S.gems+=5;g=' +5 GEMS'}flt(e,'+$'+fmt(amt)+g,'#f2c14e',true);parts(e,'#f2c14e',14);SFX.loot();shake(1)}
@@ -736,10 +756,10 @@ function goldRush(){R.rush=Date.now()+30000;SFX.perfect();shake(2);toast('GOLD R
 function eventTick(dt){R.evT=(R.evT===undefined?90:R.evT)-dt;if(R.evT<=0){R.evT=rnd(120,240);if(S.stats.pulses<5)return;Math.random()<.55?spawnCart():goldRush()}
  const inc=totalInc();if(inc>(S.rec.maxInc||0))S.rec.maxInc=inc}
 /* finale: heart of the core */
-function heartOK(){return S.shafts[6].u||S.asc>0}
+function heartOK(){return S.shafts[6].u}
 function heartHP(){return Math.round(140*(1+.6*(S.asc||0)))}
 function openFight(){if(!heartOK()||(R.heartCd||0)>Date.now())return;const hp=heartHP();R.fight={hp,max:hp,end:Date.now()+40000,shield:0,nextS:Date.now()+6000};
- const f=document.createElement('div');f.id='fight';f.innerHTML=`<div class="fh">THE HEART · ABYSS TIER ${(S.asc||0)+1}</div><div class="bhp big"><i id="fhp"></i></div><div class="ft" id="ft"></div><button class="heart" data-hb="1"><img class="px" src="${SP.core}" width="180" height="180"></button><div class="fs" id="fs">TAP THE HEART!</div>`;document.body.appendChild(f);SFX.over();shake(3)}
+ const f=document.createElement('div');f.id='fight';f.innerHTML=`<div class="fh">${regBoss()} · REBIRTH ${(S.asc||0)+1}</div><div class="bhp big"><i id="fhp"></i></div><div class="ft" id="ft"></div><button class="heart" data-hb="1" style="filter:hue-rotate(${reg().hue}deg)"><img class="px" src="${SP.core}" width="180" height="180"></button><div class="fs" id="fs">TAP THE HEART!</div>`;document.body.appendChild(f);SFX.over();shake(3)}
 function hitHeart(e){const F=R.fight;if(!F)return;if(F.shield){SFX.miss();flt(e,'SHIELD','#c39cf0');return}F.hp-=1+.25*S.relics.drone+.5*rl('boss');SFX.crack();parts(e,'#c39cf0',4);const h=$('fight').querySelector('.heart');h.classList.remove('hit');void h.offsetWidth;h.classList.add('hit');if(F.hp<=0)endFight(true)}
 function fightTick(){const F=R.fight;if(!F)return;const now=Date.now();if(now>F.end)return endFight(false);
  if(!F.shield&&now>F.nextS){F.shield=now+1800}if(F.shield&&now>F.shield){F.shield=0;F.nextS=now+rnd(4500,7000)}
@@ -747,18 +767,18 @@ function fightTick(){const F=R.fight;if(!F)return;const now=Date.now();if(now>F.
 function endFight(win){const f=$('fight');if(f)f.remove();R.fight=null;
  if(!win){R.heartCd=Date.now()+60000;SFX.miss();toast('The Heart regenerates. Try again in 60s.','#b8432f');renderCore();return}
  SFX.prestige();shake(3);const fl=$('flash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
- S.asc=(S.asc||0)+1;S.shafts=freshShafts();S.cash=2000;S.runEarned=0;S.expLvl=1;S.exp=null;S.runStart=Date.now();if(sk('deep')){S.shafts[1].u=true;S.cash=1e5}R.anoms=[];R.boss=null;
- if(!S.story.finale)story('finale');else toast('ABYSS TIER '+S.asc+' CLEARED! Income now x'+fmt(Math.pow(3,S.asc))+' forever','#c39cf0');
+ S.asc=(S.asc||0)+1;applyRegion();if(S.asc%REG.length)story('reg'+(S.asc%REG.length));S.shafts=freshShafts();S.cash=2000;S.runEarned=0;S.expLvl=1;S.exp=null;S.runStart=Date.now();if(sk('deep')){S.shafts[1].u=true;S.cash=1e5}R.anoms=[];R.boss=null;
+ if(!S.story.finale)story('finale');toast((S.lang==='de'?'NEUES GEBIET: ':'NEW REGION: ')+regName()+' · x'+fmt(Math.pow(3,S.asc))+(S.lang==='de'?' Einkommen':' income'),'#c39cf0');
  setTab('mine');save()}
-function heartPanel(){if(!heartOK())return`<div class="panel" style="text-align:center;opacity:.6"><div class="h2">The Heart</div><p class="dim sm" style="margin-top:6px">Something waits below the Ancient City...</p></div>`;
- const cd=(R.heartCd||0)>Date.now();return`<div class="panel" style="text-align:center;border-color:#5e3a96"><div class="h2" style="color:#c39cf0">The Heart of the Core</div><p class="dim sm" style="margin:6px 0;line-height:1.5">Defeat the Heart: 40 seconds, ${heartHP()} hits, watch its shield. Win to ASCEND: the run restarts, but all income is x3 forever (now x${fmt(Math.pow(3,S.asc||0))}). Shafts get pricier each tier.</p><button class="btn pu" data-a="fight" ${cd?'disabled':''}>${cd?'Regenerating...':'Challenge · Tier '+((S.asc||0)+1)}</button></div>`}
+function heartPanel(){if(!heartOK())return`<div class="panel" style="text-align:center;opacity:.6"><div class="h2">${regBoss()}</div><p class="dim sm" style="margin-top:6px">Something waits below the last city...</p></div>`;
+ const cd=(R.heartCd||0)>Date.now();return`<div class="panel" style="text-align:center;border-color:#5e3a96"><div class="h2" style="color:#c39cf0">${regBoss()}</div><p class="dim sm" style="margin:6px 0;line-height:1.5">Defeat the Heart: 40 seconds, ${heartHP()} hits, watch its shield. Win to ASCEND: the run restarts, but all income is x3 forever (now x${fmt(Math.pow(3,S.asc||0))}). Shafts get pricier each tier.</p><button class="btn pu" data-a="fight" ${cd?'disabled':''}>${cd?'Regenerating...':'Challenge · Tier '+((S.asc||0)+1)}</button></div>`}
 function recPanel(){const r=S.rec||{};return`<div class="panel"><div class="h2">Records</div>
  <div class="stat"><span>BEST COMBO</span><b>x${S.stats.maxCombo}</b></div><div class="stat"><span>FASTEST CORE COLLAPSE</span><b>${r.fastCol?fmtT(r.fastCol):'-'}</b></div>
  <div class="stat"><span>BIGGEST DIG</span><b>$${fmt(r.bigDig||0)}</b></div><div class="stat"><span>PEAK INCOME</span><b>$${fmt(r.maxInc||0)}/s</b></div>
  <div class="stat"><span>GOLEMS SMASHED</span><b>${S.stats.bosses}</b></div><div class="stat"><span>CHESTS OPENED</span><b>${S.stats.chests}</b></div><div class="stat"><span>ABYSS TIERS CLEARED</span><b>${S.asc||0}</b></div></div>`}
 
 /* ================= LANGUAGE (DE) ================= */
-const DE={
+const DE={"New orders from Head Office: the Core wants us on the Frozen Moon. Everything up here is ice, even the coffee.":"Neue Befehle von der Zentrale: Der Kern will uns auf dem Gefrorenen Mond. Hier oben ist alles Eis, sogar der Kaffee.","Elevators freeze up here, so capacity drops. But the crystals are bigger. Much bigger.":"Die Aufzüge frieren hier ein, also sinkt die Kapazität. Aber die Kristalle sind größer. Viel größer.","FIND MY SECOND HEART.":"FINDE MEIN ZWEITES HERZ.","Ember World. It is 60 degrees in the control room and the drills overheat much faster.":"Glutwelt. Im Kontrollraum hat es 60 Grad, und die Bohrer überhitzen viel schneller.","The golems here are made of magma. Smash them, they carry far more loot.":"Die Golems hier bestehen aus Magma. Zerschlag sie, sie tragen viel mehr Beute.","The Glass Desert. The ruins under the sand are full of gas... and full of treasure.":"Die Glaswüste. Die Ruinen unter dem Sand sind voller Gas... und voller Schätze.","More gas pockets per dig, but bigger hauls and faster sonar. Dig smart.":"Mehr Gastaschen pro Grabung, aber größere Beute und schnelleres Sonar. Grab klug.","THIS IS WHERE I CAME FROM. THE HOLLOW BETWEEN WORLDS.":"HIER KOMME ICH HER. DIE LEERE ZWISCHEN DEN WELTEN.","Time works differently here. The night crew earns half as much while you are away... but the core gives more Dark Matter.":"Die Zeit läuft hier anders. Die Nachtschicht verdient nur halb so viel, während du weg bist... aber der Kern gibt mehr Dunkle Materie.","After this, the whole loop starts again, only harder. Head Office calls it 'growth'.":"Danach fängt alles wieder von vorne an, nur härter. Die Zentrale nennt das 'Wachstum'.",
 'MINE':'MINE','DIG':'GRABEN','POWER':'ENERGIE','JOBS':'JOBS','CORE':'KERN','HEAT':'HITZE','READY':'BEREIT','COOLING':'KÜHLT','PULSE':'PULSE','Miners':'Miner','Elevator':'Aufzug','Refinery':'Raffinerie',
 'VENTING':'KÜHLT AB','ELEVATOR FULL':'AUFZUG VOLL','VEIN DEPLETING':'ADER ERSCHÖPFT','▼ UNCHARTED STRATA ▼':'▼ UNERFORSCHTE SCHICHTEN ▼','ORE VALUE':'ERZWERT',
 'Begin Dig':'Grabung starten','Refill Sonar · 3 Gems':'Sonar auffüllen · 3 Gems','Scan · 3':'Scan · 3','Mark':'Markieren','Extract':'Bergen','New Dig':'Neue Grabung','Back':'Zurück','Tunnel Collapsed':'Tunnel eingestürzt','The haul is buried under the rock.':'Die Beute liegt unter dem Geröll.',
@@ -774,7 +794,7 @@ const DE={
 'Daily Jobs':'Tägliche Jobs','RESETS AT MIDNIGHT':'NEU UM MITTERNACHT','Claim':'Abholen','Done':'Erledigt','Finish all 3 for a bonus: 10 gems + Blueprint.':'Schaffe alle 3 für einen Bonus: 10 Gems + Bauplan.','Research Lab':'Forschungslabor','Costs gems and takes real time. Keeps running while the game is closed.':'Kostet Gems und braucht echte Zeit. Läuft weiter, auch wenn das Spiel zu ist.','Achievements':'Erfolge','Records':'Rekorde',
 '+10% elevator capacity':'+10% Aufzugskapazität','Foremen pulse harder, OVERDRIVE recharges 8% faster':'Vorarbeiter pulsen stärker, OVERDRIVE lädt 8% schneller','Crystals stay 3s longer, +10% crystal loot':'Kristalle bleiben 3s länger, +10% Kristall-Beute','+50% damage to Rock Golems':'+50% Schaden gegen Felsgolems','+1 max sonar':'+1 max. Sonar','+10% offline efficiency':'+10% Offline-Effizienz',
 'BEST COMBO':'BESTE COMBO','FASTEST CORE COLLAPSE':'SCHNELLSTER KERN-KOLLAPS','BIGGEST DIG':'GRÖSSTE GRABUNG','PEAK INCOME':'HÖCHSTES EINKOMMEN','GOLEMS SMASHED':'GOLEMS ZERSCHLAGEN','CHESTS OPENED':'TRUHEN GEÖFFNET','ABYSS TIERS CLEARED':'ABGRUND-STUFEN GESCHAFFT',
-'The Heart':'Das Herz','The Heart of the Core':'Das Herz des Kerns','Something waits below the Ancient City...':'Unter der Antiken Stadt wartet etwas...','Regenerating...':'Regeneriert...','TAP THE HEART!':'TIPP AUF DAS HERZ!','SHIELD! WAIT...':'SCHILD! WARTE...',
+'The Heart':'Das Herz','The Heart of the Core':'Das Herz des Kerns','Something waits below the last city...':'Unter der letzten Stadt wartet etwas...','Regenerating...':'Regeneriert...','TAP THE HEART!':'TIPP AUF DAS HERZ!','SHIELD! WAIT...':'SCHILD! WARTE...',
 'Settings':'Einstellungen','Export Save':'Spielstand exportieren','Import Save':'Spielstand importieren','Replay Tutorial':'Tutorial wiederholen','Wipe Save':'Spielstand löschen','Close':'Schließen','Stats':'Statistik','Copy':'Kopieren','Load Save':'Laden','Collect':'Einsammeln','Next ▶':'Weiter ▶',
 'LIFETIME EARNINGS':'GESAMT VERDIENT','PULSES (PERFECT)':'PULSES (PERFEKT)','CRYSTALS CRACKED':'KRISTALLE GEKNACKT','DIGS SAVED / LOST':'GRABUNGEN GERETTET / VERLOREN','CORE COLLAPSES':'KERN-KOLLAPSE','Saves every 10s on this device. No internet needed.':'Speichert alle 10s auf diesem Gerät. Kein Internet nötig.',
 'Skip':'Überspringen','Got it':'Verstanden','MAX':'MAX','Welcome Back':'Willkommen zurück','Sonar recharged.':'Sonar aufgeladen.','Breakthrough!':'Durchbruch!','FRENZY x3!':'RAUSCH x3!','PERFECT':'PERFEKT','MISS':'DANEBEN','COMBO LOST':'COMBO WEG','GOLD RUSH! x5 income for 30s':'GOLDRAUSCH! x5 Einkommen für 30s','The golem wandered off into the dark.':'Der Golem ist in der Dunkelheit verschwunden.','Tutorial skipped. Replay it in Settings.':'Tutorial übersprungen. In den Einstellungen wiederholbar.','Sonar recharging…':'Sonar lädt…','Tile is marked — unmark it first':'Feld ist markiert, erst Markierung entfernen','Scan Pulse needs 3 sonar':'Scan braucht 3 Sonar','Grid tuned for idling':'Netz auf Idle eingestellt','Grid tuned for active play':'Netz auf aktives Spielen eingestellt','Copied':'Kopiert','Invalid save string':'Ungültiger Spielstand','Save imported':'Spielstand geladen','TUNNEL COLLAPSE — the haul is lost':'TUNNEL EINGESTÜRZT, die Beute ist weg','Reveal 8+ tiles to descend a layer':'Decke 8+ Felder auf, um tiefer zu kommen','The Heart regenerates. Try again in 60s.':'Das Herz regeneriert. Neuer Versuch in 60s.',
@@ -837,7 +857,7 @@ const DERX=[[/^Refill Sonar · (\d+) Gems$/,'Sonar auffüllen · $1 Gems'],[/^Ne
  [/^(.+) overheated\. Venting 4s\.$/,'$1 überhitzt. Kühlt 4s ab.'],[/^Breakthrough! (.+) is online$/,'Durchbruch! $1 ist in Betrieb'],[/^Crafted (.+) \(Lv (\d+)\)$/,'$1 hergestellt (Lv $2)'],[/^Research started: (.+)$/,'Forschung gestartet: $1'],[/^Research complete: (.+)$/,'Forschung fertig: $1'],[/^Skill unlocked: (.+)$/,'Skill freigeschaltet: $1'],[/^ACHIEVEMENT: (.+) \(\+2% income\)$/,'ERFOLG: $1 (+2% Einkommen)'],
  [/^Foreman hired for (.+)!$/,'Vorarbeiter für $1 eingestellt!'],[/^Foreman trained to Lv (\d+)$/,'Vorarbeiter auf Lv $1 trainiert'],[/^ROCK GOLEM blocks the (.+)! Tap it fast!$/,'FELSGOLEM blockiert $1! Schnell antippen!'],[/^Golem smashed! (.*)$/,'Golem zerschlagen! $1'],[/^Need (\d+) gems\. Crack crystals or dig\.$/,'Du brauchst $1 Gems. Knack Kristalle oder grab.'],
  [/^Land (\d+) PERFECT pulses$/,'Lande $1 PERFEKTE Pulses'],[/^Crack (\d+) crystals$/,'Knacke $1 Kristalle'],[/^Extract (\d+) digs$/,'Berge $1 Grabungen'],[/^Smash (\d+) Rock Golems$/,'Zerschlage $1 Felsgolems'],[/^Buy (\d+) upgrades$/,'Kaufe $1 Upgrades'],[/^Reach a x(\d+) combo$/,'Erreiche eine x$1 Combo'],[/^Open (\d+) treasure chests$/,'Öffne $1 Schatztruhen'],
- [/^Extracted: (.*)$/,'Geborgen: $1'],[/^Scanner reaches Layer (\d+) — richer loot, more gas$/,'Scanner erreicht Ebene $1: mehr Beute, mehr Gas'],[/^Reactor expanded to (\d+) cells$/,'Reaktor auf $1 Zellen erweitert'],[/^(.+) FRENZY: x3 value for 15s$/,'$1 RAUSCH: x3 Wert für 15s'],[/^(\d+) FREE \/ (\d+)$/,'$1 FREI / $2'],[/^Deep Scan · L(\d+)$/,'Tiefenscan · E$1'],[/^Challenge · Tier (\d+)$/,'Herausfordern · Stufe $1'],[/^ABYSS TIER (\d+) CLEARED! (.*)$/,'ABGRUND-STUFE $1 GESCHAFFT! $2'],[/^THE HEART · ABYSS TIER (\d+)$/,'DAS HERZ · ABGRUND-STUFE $1'],[/^TUTORIAL (\d+)\/(\d+)$/,'TUTORIAL $1/$2'],[/^Sound: (On|Off)$/,m=>m.includes('On')?'Sound: An':'Sound: Aus'],[/^Music: (On|Off)$/,m=>m.includes('On')?'Musik: An':'Musik: Aus'],[/^NO FOREMAN$/,'KEIN VORARBEITER'],[/^· hire one to auto-pulse$/,'· stell einen ein, er pulst automatisch'],[/^FOREMAN LV(\d+)$/,'VORARBEITER LV$1']];
+ [/^Extracted: (.*)$/,'Geborgen: $1'],[/^Scanner reaches Layer (\d+) — richer loot, more gas$/,'Scanner erreicht Ebene $1: mehr Beute, mehr Gas'],[/^Reactor expanded to (\d+) cells$/,'Reaktor auf $1 Zellen erweitert'],[/^(.+) FRENZY: x3 value for 15s$/,'$1 RAUSCH: x3 Wert für 15s'],[/^(\d+) FREE \/ (\d+)$/,'$1 FREI / $2'],[/^Deep Scan · L(\d+)$/,'Tiefenscan · E$1'],[/^Challenge · Tier (\d+)$/,'Herausfordern · Stufe $1'],[/^ABYSS TIER (\d+) CLEARED! (.*)$/,'ABGRUND-STUFE $1 GESCHAFFT! $2'],[/^THE HEART · ABYSS TIER (\d+)$/,'DAS HERZ · ABGRUND-STUFE $1'],[/^Defeat the Heart: 40 seconds, (\d+) hits, watch its shield\. Win to ASCEND: the run restarts, but all income is x3 forever \(now x(\S+)\)\. Shafts get pricier each tier\.$/,'Besiege den Boss: 40 Sekunden, $1 Treffer, achte auf das Schild. Ein Sieg bringt dich ins NÄCHSTE GEBIET: Neustart, aber alles Einkommen x3 für immer (jetzt x$2). Schächte werden teurer.'],[/^Challenge · Tier (\d+)$/,'Herausfordern · Rebirth $1'],[/^ORE VALUE x(\S+) · NEW GAUGE · MORE ANOMALIES$/,'ERZWERT x$1 · NEUE ANZEIGE · MEHR KRISTALLE'],[/^DEPTH -(\S+)$/,'TIEFE -$1'],[/^TUTORIAL (\d+)\/(\d+)$/,'TUTORIAL $1/$2'],[/^Sound: (On|Off)$/,m=>m.includes('On')?'Sound: An':'Sound: Aus'],[/^Music: (On|Off)$/,m=>m.includes('On')?'Musik: An':'Musik: Aus'],[/^NO FOREMAN$/,'KEIN VORARBEITER'],[/^· hire one to auto-pulse$/,'· stell einen ein, er pulst automatisch'],[/^FOREMAN LV(\d+)$/,'VORARBEITER LV$1']];
 function tr(t){if(S.lang!=='de'||!t)return t;const k=t.trim();if(DE[k]!==undefined)return t.replace(k,DE[k]);for(const [re,to] of DERX)if(re.test(k))return t.replace(k,k.replace(re,to));return t}
 function trNode(n){if(S.lang!=='de')return;if(n.nodeType===3){const p=n.parentNode;if(!p||p.nodeName==='TEXTAREA'||p.id==='dt')return;const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}else if(n.nodeType===1&&n.nodeName!=='TEXTAREA'){for(const c of n.childNodes)trNode(c)}}
 new MutationObserver(ms=>{if(S.lang!=='de')return;for(const m of ms){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trNode)}}).observe(document.body,{subtree:true,childList:true,characterData:true});
@@ -859,6 +879,10 @@ const STORY={
  collapse1:[['voss',"We are back at the surface... but the machines remember. So do I."],['core',"AGAIN. DEEPER."]],
  shaft5:[['voss',"Ice. At this depth. This is not natural. It is a seal."],['voss',"Someone froze this layer on purpose, to keep something in."]],
  collapse3:[['core',"EIGHT TIMES YOU HAVE FALLEN INTO ME. THE CITY WILL OPEN."],['mara',"Voss, tell me that's a figure of speech."],['voss',"...I don't think it is."]],
+ reg1:[['mara',"New orders from Head Office: the Core wants us on the Frozen Moon. Everything up here is ice, even the coffee."],['voss',"Elevators freeze up here, so capacity drops. But the crystals are bigger. Much bigger."],['core',"FIND MY SECOND HEART."]],
+ reg2:[['mara',"Ember World. It is 60 degrees in the control room and the drills overheat much faster."],['voss',"The golems here are made of magma. Smash them, they carry far more loot."]],
+ reg3:[['voss',"The Glass Desert. The ruins under the sand are full of gas... and full of treasure."],['mara',"More gas pockets per dig, but bigger hauls and faster sonar. Dig smart."]],
+ reg4:[['core',"THIS IS WHERE I CAME FROM. THE HOLLOW BETWEEN WORLDS."],['voss',"Time works differently here. The night crew earns half as much while you are away... but the core gives more Dark Matter."],['mara',"After this, the whole loop starts again, only harder. Head Office calls it 'growth'."]],
  finale:[['core',"ENOUGH. YOU HAVE REACHED MY HEART."],['voss',"The readings... it is not a monster. It is a seed. A whole world, waiting to grow."],['core',"BURY ME DEEPER, OPERATOR. MAKE ME STRONGER. AND I WILL MAKE YOU RICH BEYOND MEASURE."],['mara',"Head Office wants a report. I am writing: 'Operator befriended the planet.' Let's go again. Deeper."]],
  shaft6:[['voss',"A city. Streets, towers, an entire civilization built around the core."],['voss',"They did not mine it. They kept it asleep."],['core',"THEY SANG ME TO SLEEP FOR TEN THOUSAND YEARS. YOU WOKE ME."],['core',"NOW SHOW ME WHAT YOU WILL BUILD."],['mara',"Whatever happens next, Operator... keep the drills running."]]};
 R.sq=[];
@@ -926,15 +950,15 @@ function tick(dt){const now=Date.now();earn(totalInc()*dt);
  for(let i=0;i<NS;i++){const s=S.shafts[i];if(!s.u)continue;s.heat=Math.max(0,s.heat-dt*(s.over>now?18:5+1.2*S.relics.gov));if(s.combo&&now-s.lastHit>7000)s.combo=0;
   const sp=.55+.05*s.combo;R.np[i]+=R.nd[i]*sp*dt;if(R.np[i]>1){R.np[i]=2-R.np[i];R.nd[i]=-1}if(R.np[i]<0){R.np[i]=-R.np[i];R.nd[i]=1}}
  if(S.sonar<sonarMax()){S.sonarT+=dt;if(S.sonarT>=sonarInt()){S.sonarT=0;S.sonar++;if(R.tab==='exp'&&!S.exp)renderExp()}}else S.sonarT=0;
- R.anomT-=dt;if(R.anomT<=0){spawnAnom();R.anomT=rnd(14,26)/(1+.3*S.power.rad)}
+ R.anomT-=dt;if(R.anomT<=0){spawnAnom();R.anomT=rnd(14,26)/(1+.3*S.power.rad)/(rk('cold')?1.3:1)}
  for(const a of R.anoms.slice()){const left=a.until-now;if(left<=0){R.anoms=R.anoms.filter(x=>x!==a);if(a.el)a.el.remove()}else if(left<3000&&a.el)a.el.classList.add('dying')}
  const dr=S.relics.drone;if(dr&&R.boss){R.dBoss=(R.dBoss||0)+dt;if(R.dBoss>=1.6/dr){R.dBoss=0;hitBoss(null,1)}}
  if(dr&&R.anoms.length){R.droneT+=dt;if(R.droneT>=1.6/dr){R.droneT=0;const a=R.anoms[0];hitAnom(a.id,a.el&&a.el.isConnected?a.el:null)}}
  if(dr&&sk('fore')){R.foreT+=dt;if(R.foreT>=8/dr){R.foreT=0;const op=[];for(let i=0;i<NS;i++)if(S.shafts[i].u&&S.shafts[i].over<now)op.push(i);if(op.length){const i=op[Math.random()*op.length|0],amt=burst(i,0,false);earn(amt);chips(i,6,SHAFTS[i].ore);const tr=$('cv'+i);if(tr&&R.tab==='mine')flt(tr,'DRONE +$'+fmt(amt),'#86c24f')}}}
  featTick(dt,now);eventTick(dt);fightTick();
  R.saveT+=dt;if(R.saveT>=10){R.saveT=0;save()}}
-function ui(){if(R.dc===undefined)R.dc=S.cash;const df=S.cash-R.dc;if(df>Math.max(50,S.cash*.02)&&df>totalInc()*3){const c=$('hCash').parentNode;c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}R.dc+=Math.abs(df)<1?df:df*.35;$('hCash').textContent=fmt(Math.max(0,R.dc));$('hInc').textContent=(R.rush>Date.now()?'x5 ':'')+'+$'+fmt(totalInc());$('hGemN').textContent=fmt(S.gems);$('hDmN').textContent=S.dm;
- const dI=deepest();$('hDepth').textContent='DEPTH -'+fmt(SHAFTS[dI].dp+S.shafts[dI].lv*(dI+1)*4)+'M';
+function ui(){if(R.dc===undefined)R.dc=S.cash;const df=S.cash-R.dc;if(df>Math.max(50,S.cash*.02)&&df>totalInc()*3){const c=$('hCash').parentNode;c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}R.dc+=Math.abs(df)<1||df<0?df:df*.35;$('hCash').textContent=fmt(Math.max(0,R.dc));$('hInc').textContent=(R.rush>Date.now()?'x5 ':'')+'+$'+fmt(totalInc());$('hGemN').textContent=fmt(S.gems);$('hDmN').textContent=S.dm;
+ const dI=deepest();$('hDepth').textContent=regName().toUpperCase()+' · -'+fmt(SHAFTS[dI].dp+S.shafts[dI].lv*(dI+1)*4)+'M';
  $('bExp').classList.toggle('on',S.sonar>=sonarMax()&&R.tab!=='exp');$('bCore').classList.toggle('on',dmGain()>0&&R.tab!=='core');
  $('bSys').classList.toggle('on',R.tab!=='sys'&&(S.gems>=reactorCost()&&S.power.max<15||RELICS.some(r=>S.relics[r.k]<r.max&&Object.entries(r.cost(S.relics[r.k])).every(([k,v])=>S.mats[k]>=v))));
  if(R.tab==='mine')updMine();else if(R.tab==='exp')updSonar();else if(R.tab==='core'){const r=$('cRun');if(r){r.textContent='$'+fmt(S.runEarned);const g=dmGain();$('cGain').textContent=g+' DM';const b=$('colBtn');if(b&&(g<1)!==b.disabled)renderCore()}}
@@ -951,7 +975,7 @@ $('logoI').src=SP.orb;$('splI').src=SP.orb;setTimeout(()=>{$('splash').classList
 $('hGem').innerHTML=ic('gem',2)+'<span id="hGemN">0</span>';$('hDm').innerHTML=ic('dm',2)+'<span id="hDmN">0</span>';
 document.querySelectorAll('.nvi').forEach(im=>{const k=im.dataset.s;im.src=SP[k];im.width=SPD[k][0]*2.4;im.height=SPD[k][1]*2.4});
 let canSave=true;try{localStorage.setItem('ac_t','1');canSave=localStorage.getItem('ac_t')==='1'}catch(e){canSave=false}
-const had=load();if(!S.lang)S.lang=((navigator.language||'').toLowerCase().startsWith('de')?'de':'en');$('muteBtn').textContent=S.muted?'OFF':'SND';
+const had=load();applyRegion();if(!S.lang)S.lang=((navigator.language||'').toLowerCase().startsWith('de')?'de':'en');$('muteBtn').textContent=S.muted?'OFF':'SND';
 buildMine();
 if(had)offline((Date.now()-S.t)/1000);
 if(!S.intro){S.intro=true;intro()}
