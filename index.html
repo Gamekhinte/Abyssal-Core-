@@ -288,8 +288,8 @@ const SHAFTS=[
  {n:'Crystal Cavern',c:'#4fb0a5',ore:'#9fe3da',rock:['#172426','#1f3132','#283f3e','#356a63'],val:6400,unlock:5e6,cs:6e5,dp:3400},
  {n:'Magma Core',c:'#d9612b',ore:'#ffb000',rock:['#241010','#341612','#4a1f17','#8a2b19'],val:52000,unlock:5e8,cs:5e7,dp:11800},
  {n:'Void Rift',c:'#9a6bd6',ore:'#c39cf0',rock:['#120d1c','#1b1429','#251b3a','#4a3478'],val:450000,unlock:1e11,cs:6e9,dp:29000},
- {n:'Ice Cavern',c:'#8fd0e8',ore:'#e8f8ff',rock:['#14222b','#1c3140','#274456','#5b8fb0'],val:4e6,unlock:3e13,cs:6e11,dp:52000,req:1},
- {n:'Ancient City',c:'#d4b062',ore:'#ffe08a',rock:['#241c10','#33281a','#463824','#8a7040'],val:4e7,unlock:1.5e16,cs:3e14,dp:90000,req:3}];
+ {n:'Ice Cavern',c:'#8fd0e8',ore:'#e8f8ff',rock:['#14222b','#1c3140','#274456','#5b8fb0'],val:4e6,unlock:3e13,cs:6e11,dp:52000,req:4},
+ {n:'Ancient City',c:'#d4b062',ore:'#ffe08a',rock:['#241c10','#33281a','#463824','#8a7040'],val:4e7,unlock:1.5e16,cs:3e14,dp:90000,req:8}];
 const NS=SHAFTS.length;
 const UPG={lv:{b:10,r:1.13,n:'Miners'},el:{b:25,r:1.3,n:'Elevator'},pr:{b:80,r:1.45,n:'Refinery'}};
 const MAT={fossil:{n:'Fossil Core',s:'fossil',c:'#e8d3a2'},circuit:{n:'Ancient Circuit',s:'circuit',c:'#86c24f'},void:{n:'Void Shard',s:'void',c:'#c39cf0'},bp:{n:'Blueprint',s:'bp',c:'#9cc0e8'},shard:{n:'Relic Shard',s:'shard',c:'#e8735a'}};
@@ -306,16 +306,16 @@ const RELICS=[
  {k:'sonar',n:'Sonar Array',d:'+2 max sonar, faster recharge',cost:l=>({fossil:2+l,bp:1+(l>>1)}),max:6},
  {k:'stab',n:'Tunnel Stabilizer',d:'-8% dig instability per level',cost:l=>({shard:3+l*2}),max:6}];
 const SKILLS=[
- {k:'deep',t:1,n:'Deep Start',d:'Each run starts with Basalt Seam unlocked and $100K',c:1,max:1},
- {k:'gold',t:1,n:'Golden Pulse',d:'Perfect pulses pay x4 instead of x2',c:2,max:1},
- {k:'lattice',t:1,n:'Offline Lattice',d:'Offline cap 4h → 12h, efficiency 75% → 100%',c:2,max:1},
- {k:'prosp',t:1,n:'Prospector',d:'All expedition loot x2',c:2,max:1},
- {k:'quant',t:2,n:'Quantum Refinery',d:'x1.5 all income per level',c:3,inc:2,max:5},
- {k:'over',t:2,n:'Overclock Mastery',d:'+5 combo cap, combo bonus +50%',c:3,max:1,req:['gold']},
- {k:'seis',t:2,n:'Seismic Sense',d:'First gas pocket of every dig is absorbed',c:3,max:1,req:['prosp']},
- {k:'rift',t:2,n:'Rift Echo',d:'All shaft unlock costs -40%',c:4,max:1,req:['deep']},
- {k:'fore',t:3,n:'Auto-Foreman',d:'Drones also fire automatic Pulses',c:4,max:1,req:['lattice']},
- {k:'sing',t:3,n:'Singularity',d:'x3 all income. The core remembers.',c:15,max:1,req:['quant','fore']}];
+ {k:'deep',t:1,n:'Deep Start',d:'Each run starts with Basalt Seam unlocked and $100K',c:2,max:1},
+ {k:'gold',t:1,n:'Golden Pulse',d:'Perfect pulses pay x4 instead of x2',c:4,max:1},
+ {k:'lattice',t:1,n:'Offline Lattice',d:'Offline cap 4h → 12h, efficiency 75% → 100%',c:4,max:1},
+ {k:'prosp',t:1,n:'Prospector',d:'All expedition loot x2',c:4,max:1},
+ {k:'quant',t:2,n:'Quantum Refinery',d:'x1.5 all income per level',c:8,inc:6,max:5},
+ {k:'over',t:2,n:'Overclock Mastery',d:'+5 combo cap, combo bonus +50%',c:8,max:1,req:['gold']},
+ {k:'seis',t:2,n:'Seismic Sense',d:'First gas pocket of every dig is absorbed',c:8,max:1,req:['prosp']},
+ {k:'rift',t:2,n:'Rift Echo',d:'All shaft unlock costs -40%',c:10,max:1,req:['deep']},
+ {k:'fore',t:3,n:'Auto-Foreman',d:'Drones also fire automatic Pulses',c:12,max:1,req:['lattice']},
+ {k:'sing',t:3,n:'Singularity',d:'x3 all income. The core remembers.',c:60,max:1,req:['quant','fore']}];
 
 /* ================= HELPERS ================= */
 const $=id=>document.getElementById(id);
@@ -339,7 +339,7 @@ function merge(a,b){if(Array.isArray(a)){if(!Array.isArray(b))return a;return a.
  if(a===null)return b===undefined?null:b;return(typeof b===typeof a&&!(typeof b==='number'&&!isFinite(b)))?b:a}
 
 /* ================= ECONOMY ================= */
-function gMult(){let m=(1+.03*S.dmTotal)*(1+.1*S.relics.bit)*(1+.05*S.relics.drone)*Math.pow(1.5,sk('quant'));if(sk('sing'))m*=3;return m*(1+.02*Object.keys(S.ach).length)*Math.pow(3,S.asc||0)}
+function gMult(){let m=(1+.04*S.dmTotal)*(1+.1*S.relics.bit)*(1+.05*S.relics.drone)*Math.pow(1.5,sk('quant'));if(sk('sing'))m*=3;return m*(1+.02*Object.keys(S.ach).length)*Math.pow(3,S.asc||0)}
 function shaftCalc(i,noFrz){const s=S.shafts[i],d=SHAFTS[i],em=1+.15*S.power.ext;
  const prod=s.lv*1.2*Math.pow(2,Math.floor(s.lv/20))*em;
  const cap=5*Math.pow(1.4,s.el-1)*em*(1+.1*rl('elev'));
@@ -362,8 +362,8 @@ const perfW=()=>.06+.006*S.relics.gov;
 const sonarMax=()=>8+2*S.relics.sonar+rl('sonar');
 const sonarInt=()=>Math.max(8,15-1.2*S.relics.sonar);
 const instM=()=>1-.08*S.relics.stab;
-const needDM=()=>1e10*Math.pow(10,S.collapses);
-const dmGain=()=>S.runEarned<needDM()?0:Math.floor(Math.sqrt(S.runEarned/needDM()*5));
+const needDM=()=>1e10*Math.pow(5,S.collapses);
+const dmGain=()=>S.runEarned<needDM()?0:Math.floor(3*Math.sqrt(S.runEarned/needDM()));
 const reactorCost=()=>Math.round(4*Math.pow(1.8,S.power.max-3));
 
 /* ================= AUDIO ================= */
@@ -592,7 +592,7 @@ function craft(k){const r=RELICS.find(x=>x.k===k),l=S.relics[k];if(l>=r.max)retu
 /* ================= CORE ================= */
 function skCost(s){return s.c+(s.inc||0)*sk(s.k)}
 function skAvail(s){return!s.req||s.req.every(r=>sk(r)>0)}
-function renderCore(){const g=dmGain();let h=`<div class="panel" style="text-align:center"><div class="dim sm" style="letter-spacing:.2em;font-weight:900">DARK MATTER</div><div class="dm-big">${ic('dm',4)}${S.dm}</div><div class="dim sm">LIFETIME ${S.dmTotal} → <b style="color:#c39cf0">+${S.dmTotal*3}%</b> ALL INCOME, FOREVER</div>
+function renderCore(){const g=dmGain();let h=`<div class="panel" style="text-align:center"><div class="dim sm" style="letter-spacing:.2em;font-weight:900">DARK MATTER</div><div class="dm-big">${ic('dm',4)}${S.dm}</div><div class="dim sm">${S.lang==='de'?'GESAMT':'LIFETIME'} ${S.dmTotal} → <b style="color:#c39cf0">+${fmt(S.dmTotal*4)}%</b> ${S.lang==='de'?'EINKOMMEN, FÜR IMMER':'ALL INCOME, FOREVER'}</div>
  <div class="h2" style="margin-top:16px">Core Collapse</div><p class="dim sm" style="margin:6px 0 8px;line-height:1.5">Implode the outpost into the core. Resets cash, shafts and dig layer. Keeps gems, reactor, relics, materials and skills.</p>
  <div class="stat"><span>EARNED THIS RUN</span><b id="cRun">$${fmt(S.runEarned)}</b></div><div class="stat"><span>COLLAPSE YIELDS</span><b id="cGain" style="color:#c39cf0">${g} DM</b></div>
  <button class="btn pu" data-a="collapse" id="colBtn" ${g<1?'disabled':''}>${g<1?'Needs $'+fmt(needDM())+' this run':'Collapse the Core'}</button></div>`;
@@ -605,7 +605,7 @@ function buySkill(k){const s=SKILLS.find(x=>x.k===k),c=skCost(s);if(sk(k)>=s.max
 function collapse(){const g=dmGain();if(g<1)return;const now=Date.now();if(!R.confirm.col||now-R.confirm.col>3000){R.confirm.col=now;$('colBtn').textContent='Tap again to confirm';return}R.confirm.col=0;
  {const d=(Date.now()-(S.runStart||Date.now()))/1000;if(d>5&&(!S.rec.fastCol||d<S.rec.fastCol))S.rec.fastCol=d}S.runStart=Date.now();S.dm+=g;S.dmTotal+=g;S.collapses++;S.shafts=freshShafts();S.cash=2000;S.runEarned=0;S.expLvl=1;S.exp=null;if(sk('deep')){S.shafts[1].u=true;S.cash=1e5}
  R.anoms=[];R.boss=null;SFX.prestige();shake(3);const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
- setTimeout(()=>modal(`<div class="mh" style="color:#c39cf0">The Core Remembers</div><p>You condensed <b style="color:#c39cf0">${g} Dark Matter</b>. All income is now permanently <b>+${S.dmTotal*3}%</b>.</p><p style="margin-top:6px">Spend it in the skill tree.</p><button class="btn pu" data-a="close">Descend Again</button>`),700);
+ setTimeout(()=>modal(`<div class="mh" style="color:#c39cf0">The Core Remembers</div><p>You condensed <b style="color:#c39cf0">${g} Dark Matter</b>. All income is now permanently <b>+${fmt(S.dmTotal*4)}%</b>.</p><p style="margin-top:6px">Spend it in the skill tree.</p><button class="btn pu" data-a="close">Descend Again</button>`),700);
  buildMine();renderCore();save()}
 
 /* ================= SETTINGS / SAVE ================= */
@@ -792,7 +792,7 @@ const DE={
 "Open JOBS: daily missions, research and achievements.":"Öffne JOBS: tägliche Missionen, Forschung und Erfolge.",
 "Daily jobs reset at midnight and pay gems. Research takes real time and keeps going while the game is closed. Every achievement is +2% income forever.":"Tägliche Jobs erneuern sich um Mitternacht und zahlen Gems. Forschung braucht echte Zeit und läuft weiter, wenn das Spiel zu ist. Jeder Erfolg gibt für immer +2% Einkommen.",
 "Last stop: open CORE.":"Letzte Station: öffne KERN.",
-"Once you earn $10B in a run (x10 more after every collapse) you can COLLAPSE THE CORE: start over with Dark Matter, a permanent bonus. That is everything. Good luck, Operator!":"Sobald du in einem Lauf $10B verdienst (nach jedem Kollaps x10 mehr), kannst du den KERN KOLLABIEREN lassen: Neustart mit Dunkler Materie, einem dauerhaften Bonus. Das war alles. Viel Glück, Operator!",
+"Once you earn $10B in a run (x5 more after every collapse) you can COLLAPSE THE CORE: start over with Dark Matter, a permanent bonus. That is everything. Good luck, Operator!":"Sobald du in einem Lauf $10B verdienst (nach jedem Kollaps x5 mehr), kannst du den KERN KOLLABIEREN lassen: Neustart mit Dunkler Materie, einem dauerhaften Bonus. Das war alles. Viel Glück, Operator!",
 "Operator, you're live. Welcome to Outpost 9, HollowDeep Mining's deepest drill site.":"Operator, du bist live. Willkommen in Außenposten 9, der tiefsten Bohrstelle von HollowDeep Mining.",
 "The last crew left in a hurry. Their coffee is still warm. Let's get the money flowing before Head Office starts asking questions.":"Die letzte Crew ist überstürzt abgehauen. Ihr Kaffee ist noch warm. Bringen wir das Geld zum Fließen, bevor die Zentrale Fragen stellt.",
 "Dr. Elin Voss, geology. Basalt this dense should not exist this close to the surface.":"Dr. Elin Voss, Geologie. So dichter Basalt dürfte so nah an der Oberfläche gar nicht existieren.",
@@ -818,7 +818,7 @@ const DE={
 "AGAIN. DEEPER.":"NOCHMAL. TIEFER.",
 "Ice. At this depth. This is not natural. It is a seal.":"Eis. In dieser Tiefe. Das ist nicht natürlich. Das ist ein Siegel.",
 "Someone froze this layer on purpose, to keep something in.":"Jemand hat diese Schicht absichtlich eingefroren, um etwas einzusperren.",
-"THREE TIMES YOU HAVE FALLEN INTO ME. THE CITY WILL OPEN.":"DREIMAL BIST DU IN MICH GESTÜRZT. DIE STADT WIRD SICH ÖFFNEN.",
+"EIGHT TIMES YOU HAVE FALLEN INTO ME. THE CITY WILL OPEN.":"ACHTMAL BIST DU IN MICH GESTÜRZT. DIE STADT WIRD SICH ÖFFNEN.",
 "Voss, tell me that's a figure of speech.":"Voss, sag mir, das ist nur eine Redewendung.",
 "...I don't think it is.":"...Ich glaube nicht.",
 "A city. Streets, towers, an entire civilization built around the core.":"Eine Stadt. Straßen, Türme, eine ganze Zivilisation, um den Kern gebaut.",
@@ -855,7 +855,7 @@ const STORY={
  shaft4:[['core',"YOU DIG TOWARD ME. GOOD."],['mara',"I am going to pretend I did not hear that."]],
  collapse1:[['voss',"We are back at the surface... but the machines remember. So do I."],['core',"AGAIN. DEEPER."]],
  shaft5:[['voss',"Ice. At this depth. This is not natural. It is a seal."],['voss',"Someone froze this layer on purpose, to keep something in."]],
- collapse3:[['core',"THREE TIMES YOU HAVE FALLEN INTO ME. THE CITY WILL OPEN."],['mara',"Voss, tell me that's a figure of speech."],['voss',"...I don't think it is."]],
+ collapse3:[['core',"EIGHT TIMES YOU HAVE FALLEN INTO ME. THE CITY WILL OPEN."],['mara',"Voss, tell me that's a figure of speech."],['voss',"...I don't think it is."]],
  finale:[['core',"ENOUGH. YOU HAVE REACHED MY HEART."],['voss',"The readings... it is not a monster. It is a seed. A whole world, waiting to grow."],['core',"BURY ME DEEPER, OPERATOR. MAKE ME STRONGER. AND I WILL MAKE YOU RICH BEYOND MEASURE."],['mara',"Head Office wants a report. I am writing: 'Operator befriended the planet.' Let's go again. Deeper."]],
  shaft6:[['voss',"A city. Streets, towers, an entire civilization built around the core."],['voss',"They did not mine it. They kept it asleep."],['core',"THEY SANG ME TO SLEEP FOR TEN THOUSAND YEARS. YOU WOKE ME."],['core',"NOW SHOW ME WHAT YOU WILL BUILD."],['mara',"Whatever happens next, Operator... keep the drills running."]]};
 R.sq=[];
@@ -867,7 +867,7 @@ function dNext(){if(R.tw){clearInterval(R.tw);R.tw=0;$('dt').textContent=R.twFul
 function storyCheck(){if(S.tut===0)return;
  if(S.stats.pulses>=3)story('arrival');for(let i=1;i<NS;i++)if(S.shafts[i].u)story('shaft'+i);
  if(depleted(0))story('deplete');if(S.stats.digs>=1)story('dig');if(S.stats.chests>=1)story('chest');
- if(S.runEarned>=1e9)story('billion');if(dmGain()>0)story('core');if(S.collapses>=1)story('collapse1');if(S.collapses>=3)story('collapse3');
+ if(S.runEarned>=1e9)story('billion');if(dmGain()>0)story('core');if(S.collapses>=1)story('collapse1');if(S.collapses>=8)story('collapse3');
  if(R.sq.length&&!$('modal').classList.contains('on'))nextLine()}
 
 /* ================= TUTORIAL ================= */
@@ -888,7 +888,7 @@ const TUT=[
  {t:'sys',el:'[data-t="jobs"]',x:'Open JOBS: daily missions, research and achievements.',d:()=>R.tab==='jobs'},
  {t:'jobs',el:'.job',x:'Daily jobs reset at midnight and pay gems. Research takes real time and keeps going while the game is closed. Every achievement is +2% income forever.',ok:1},
  {t:'jobs',el:'[data-t="core"]',x:'Last stop: open CORE.',d:()=>R.tab==='core'},
- {t:'core',el:'#colBtn',x:'Once you earn $10B in a run (x10 more after every collapse) you can COLLAPSE THE CORE: start over with Dark Matter, a permanent bonus. That is everything. Good luck, Operator!',ok:1}];
+ {t:'core',el:'#colBtn',x:'Once you earn $10B in a run (x5 more after every collapse) you can COLLAPSE THE CORE: start over with Dark Matter, a permanent bonus. That is everything. Good luck, Operator!',ok:1}];
 function tutUI(){const box=$('tut');document.querySelectorAll('.tut-hl').forEach(e=>e.classList.remove('tut-hl'));
  if(S.tut<0||S.tut>=TUT.length||$('modal').classList.contains('on')){box.classList.remove('on');return}
  const st=TUT[S.tut];if(st.d&&st.d()){S.tut++;SFX.buy();R.tutScroll=1;return tutUI()}
