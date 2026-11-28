@@ -244,6 +244,7 @@ nav button{font-size:8px}
 .heart{animation:bob .6s steps(2) infinite}.heart img{width:180px;height:180px}.heart.hit img{filter:brightness(2)}
 #fight.sh .heart img{filter:grayscale(1) brightness(.6);outline:4px solid #c39cf0;outline-offset:6px;border-radius:50%}
 .fs{font-weight:900;letter-spacing:.1em;color:#fff}
+.up.best{border-color:var(--yl);position:relative}.up.best:after{content:'BEST';position:absolute;top:-8px;right:4px;font-size:8px;font-weight:900;background:var(--yl);color:#1a1210;padding:1px 4px;border:2px solid var(--ink);letter-spacing:.08em}
 </style>
 </head>
 <body>
@@ -284,12 +285,12 @@ nav button{font-size:8px}
 const SAVE_KEY='abyssalCore.v1';
 const SHAFTS=[
  {n:'Dirt Layer',c:'#c98a4e',ore:'#e8963a',rock:['#3b2819','#4a3322','#5c3f2a','#7a5636'],val:100,unlock:0,cs:100,dp:120},
- {n:'Basalt Seam',c:'#9aa6b0',ore:'#dfe6ea',rock:['#1f2226','#2a2e33','#363b41','#4b5158'],val:800,unlock:50000,cs:8000,dp:950},
- {n:'Crystal Cavern',c:'#4fb0a5',ore:'#9fe3da',rock:['#172426','#1f3132','#283f3e','#356a63'],val:6400,unlock:5e6,cs:6e5,dp:3400},
- {n:'Magma Core',c:'#d9612b',ore:'#ffb000',rock:['#241010','#341612','#4a1f17','#8a2b19'],val:52000,unlock:5e8,cs:5e7,dp:11800},
- {n:'Void Rift',c:'#9a6bd6',ore:'#c39cf0',rock:['#120d1c','#1b1429','#251b3a','#4a3478'],val:450000,unlock:1e11,cs:6e9,dp:29000},
- {n:'Ice Cavern',c:'#8fd0e8',ore:'#e8f8ff',rock:['#14222b','#1c3140','#274456','#5b8fb0'],val:4e6,unlock:3e13,cs:6e11,dp:52000,req:4},
- {n:'Ancient City',c:'#d4b062',ore:'#ffe08a',rock:['#241c10','#33281a','#463824','#8a7040'],val:4e7,unlock:1.5e16,cs:3e14,dp:90000,req:8}];
+ {n:'Basalt Seam',c:'#9aa6b0',ore:'#dfe6ea',rock:['#1f2226','#2a2e33','#363b41','#4b5158'],val:800,unlock:50000,cs:1600,dp:950},
+ {n:'Crystal Cavern',c:'#4fb0a5',ore:'#9fe3da',rock:['#172426','#1f3132','#283f3e','#356a63'],val:6400,unlock:5e6,cs:19200,dp:3400},
+ {n:'Magma Core',c:'#d9612b',ore:'#ffb000',rock:['#241010','#341612','#4a1f17','#8a2b19'],val:52000,unlock:5e8,cs:208000,dp:11800},
+ {n:'Void Rift',c:'#9a6bd6',ore:'#c39cf0',rock:['#120d1c','#1b1429','#251b3a','#4a3478'],val:450000,unlock:1e11,cs:2.25e6,dp:29000},
+ {n:'Ice Cavern',c:'#8fd0e8',ore:'#e8f8ff',rock:['#14222b','#1c3140','#274456','#5b8fb0'],val:4e6,unlock:1e17,cs:2.4e7,dp:52000,req:4},
+ {n:'Ancient City',c:'#d4b062',ore:'#ffe08a',rock:['#241c10','#33281a','#463824','#8a7040'],val:4e7,unlock:1e21,cs:2.8e8,dp:90000,req:8}];
 const NS=SHAFTS.length;
 const UPG={lv:{b:10,r:1.13,n:'Miners'},el:{b:25,r:1.3,n:'Elevator'},pr:{b:80,r:1.45,n:'Refinery'}};
 const MAT={fossil:{n:'Fossil Core',s:'fossil',c:'#e8d3a2'},circuit:{n:'Ancient Circuit',s:'circuit',c:'#86c24f'},void:{n:'Void Shard',s:'void',c:'#c39cf0'},bp:{n:'Blueprint',s:'bp',c:'#9cc0e8'},shard:{n:'Relic Shard',s:'shard',c:'#e8735a'}};
@@ -301,7 +302,7 @@ const NODES=[
 const RELICS=[
  {k:'bit',n:'Fossil Drill Bit',d:'+10% all income per level',cost:l=>({fossil:3+l*2}),max:20},
  {k:'gov',n:'Circuit Governor',d:'Wider Pulse zone, faster heat venting',cost:l=>({circuit:3+l*2}),max:10},
- {k:'lens',n:'Void Lens',d:'+30% anomaly rewards per level',cost:l=>({void:2+l,shard:1+l}),max:10},
+ {k:'lens',n:'Void Lens',d:'+30% crystal cash per level',cost:l=>({void:2+l,shard:1+l}),max:10},
  {k:'drone',n:'Drone Bay',d:'+1 drone: auto-cracks anomalies, +5% income',cost:l=>({bp:1+l,circuit:2+l}),max:8},
  {k:'sonar',n:'Sonar Array',d:'+2 max sonar, faster recharge',cost:l=>({fossil:2+l,bp:1+(l>>1)}),max:6},
  {k:'stab',n:'Tunnel Stabilizer',d:'-8% dig instability per level',cost:l=>({shard:3+l*2}),max:6}];
@@ -350,7 +351,7 @@ function totalInc(noFrz){let t=0;for(let i=0;i<NS;i++)if(S.shafts[i].u)t+=shaftC
 function earn(x){S.cash+=x;S.runEarned+=x;S.lifeEarned+=x}
 const CAPB={lv:30,el:18,pr:14},CAPI={lv:30,el:14,pr:12};
 function capLv(i,k){return CAPB[k]+CAPI[k]*i}
-function stepCost(i,k,L){const u=UPG[k];let c=u.b*SHAFTS[i].cs*Math.pow(u.r,L-1);const cp=capLv(i,k);if(L>cp)c*=Math.pow(1.25,L-cp);return c}
+function stepCost(i,k,L){const u=UPG[k];let c=u.b*SHAFTS[i].cs*Math.pow(u.r,L-1);const cp=capLv(i,k);if(L>cp)c*=Math.pow(1.35,L-cp);return c}
 function depleted(i){const s=S.shafts[i];return s.lv>capLv(i,'lv')||s.pr>capLv(i,'pr')}
 function upCost(i,k,n){let t=0;const L=S.shafts[i][k];for(let j=0;j<n;j++)t+=stepCost(i,k,L+j);return t}
 function upMax(i,k){let t=0,n=0;const L=S.shafts[i][k];while(n<2000){const c=stepCost(i,k,L+n);if(t+c>S.cash)break;t+=c;n++}return n}
@@ -363,8 +364,8 @@ function refillCost(){if(!S.refill||S.refill.d!==today())S.refill={d:today(),n:0
 const sonarMax=()=>8+2*S.relics.sonar+rl('sonar');
 const sonarInt=()=>Math.max(8,15-1.2*S.relics.sonar);
 const instM=()=>1-.08*S.relics.stab;
-const needDM=()=>1e10*Math.pow(5,S.collapses);
-const dmGain=()=>S.runEarned<needDM()?0:Math.floor(3*Math.sqrt(S.runEarned/needDM()));
+const needDM=()=>1e10*Math.pow(8,S.collapses);
+const dmGain=()=>S.runEarned<needDM()?0:Math.floor(3+4*Math.log10(S.runEarned/needDM()));
 const reactorCost=()=>Math.round(4*Math.pow(1.8,S.power.max-3));
 
 /* ================= AUDIO ================= */
@@ -483,7 +484,8 @@ function buildMine(){let h=`<div class="bar-row"><div class="note" id="mineHint"
   else if(i===fl){const tx=tex(64,24,d.rock,i*977+31,30).toDataURL();h+=`<div class="panel lock"><div class="dim sm">DEPTH -${fmt(d.dp)}M</div><div class="h2" style="margin-top:4px">${d.n}</div><div class="lockart" style="background-image:url(${tx})">???</div><div class="dim sm">ORE VALUE x${fmt(d.val)} · NEW GAUGE · MORE ANOMALIES</div>${(d.req||0)>S.collapses?`<button class="btn st" disabled>Needs ${d.req} Core Collapse${d.req>1?'s':''}</button>`:`<button class="btn" data-a="unlock" data-i="${i}" id="unl">${S.lang==='de'?'BOHREN':'DRILL DOWN'} · $${fmt(unlockCost(i))}</button>`}</div>`}
   else if(i===fl+1)h+=`<div class="teaser">▼ UNCHARTED STRATA ▼</div>`});
  $('tab-mine').innerHTML=h;for(const a of R.anoms)mountAnom(a);mountBoss();updMine()}
-function updMine(){const now=Date.now(),bb=$('buyBtn');if(!bb)return;bb.textContent=(S.lang==='de'?'KAUF ':'BUY ')+(R.buy==='max'?'MAX':'x'+R.buy);
+function bestUp(){let bv=0,bk='';for(let i=0;i<NS;i++){const s=S.shafts[i];if(!s.u)continue;const base=shaftCalc(i,true).inc;for(const k of ['lv','el','pr']){s[k]++;const d=shaftCalc(i,true).inc-base;s[k]--;const v=d/stepCost(i,k,s[k]);if(v>bv){bv=v;bk=i+k}}}R.best=bk}
+function updMine(){if(!R.bT||Date.now()-R.bT>1000){R.bT=Date.now();bestUp()}const now=Date.now(),bb=$('buyBtn');if(!bb)return;bb.textContent=(S.lang==='de'?'KAUF ':'BUY ')+(R.buy==='max'?'MAX':'x'+R.buy);
  const fz=S.shafts.some(s=>s.u&&s.frz>now);{const de=S.lang==='de',hk=(fz?'f':S.stats.pulses<3?'p':'c')+de;if(R.hk!==hk){R.hk=hk;$('mineHint').innerHTML=fz?(de?'<b>RAUSCH!</b> x3 ERZWERT, JETZT PULSEN':'<b>FRENZY!</b> x3 ORE VALUE — PULSE NOW'):S.stats.pulses<3?(de?'Drück <b>PULSE</b>, wenn die Nadel im <b style="color:#86c24f">Grünen</b> ist. Gelb = <b>PERFEKT</b>.':'Hit <b>PULSE</b> while the needle is in the <b style="color:#86c24f">green</b>. Yellow = <b>PERFECT</b>.'):(de?'Tippe lila <b style="color:#c39cf0">Kristalle</b> in den Tunneln an. Achte auf die Hitze.':'Tap <b style="color:#c39cf0">crystals</b> that appear in the tunnels. Watch the heat.')}}
  for(let i=0;i<NS;i++){const s=S.shafts[i];if(!s.u||!$('sc'+i))continue;const c=shaftCalc(i);
   $('sd'+i).textContent='-'+fmt(SHAFTS[i].dp+s.lv*(i+1)*4)+'M';$('si'+i).textContent='$'+fmt(c.inc);
@@ -491,7 +493,7 @@ function updMine(){const now=Date.now(),bb=$('buyBtn');if(!bb)return;bb.textCont
   $('sc'+i).classList.toggle('ovh',ov);$('cb'+i).textContent=ov?'COOLING':s.combo?'COMBO x'+s.combo:'READY';
   const hs=$('ht'+i).children,on=Math.ceil(s.heat/100*12);for(let k=1;k<=12;k++)hs[k].className=k<=on?(k<=6?'a':k<=9?'b':'c'):'';
   $('vlv'+i).textContent='LV'+s.lv+' '+fmt(c.prod)+'/s';$('vel'+i).textContent='LV'+s.el+' CAP '+fmt(c.cap);$('vpr'+i).textContent='LV'+s.pr+' x'+fmt(c.pm);
-  for(const k of ['lv','el','pr']){const n=upN(i,k),cost=upCost(i,k,n),b=$('u'+k+i);b.classList.toggle('ok',S.cash>=cost);b.classList.toggle('no',S.cash<cost);$('c'+k+i).textContent=(n>1?'x'+n+' ':'')+'$'+fmt(cost)}}
+  for(const k of ['lv','el','pr']){const n=upN(i,k),cost=upCost(i,k,n),b=$('u'+k+i);b.classList.toggle('ok',S.cash>=cost);b.classList.toggle('best',R.best===i+k);b.classList.toggle('no',S.cash<cost);$('c'+k+i).textContent=(n>1?'x'+n+' ':'')+'$'+fmt(cost)}}
  updMgr(now);const ub=$('unl');if(ub)ub.disabled=S.cash<unlockCost(+ub.dataset.i)||(SHAFTS[+ub.dataset.i].req||0)>S.collapses}
 function gauges(t,dt){for(let i=0;i<NS;i++){const s=S.shafts[i];if(!s.u)continue;const nd=$('nd'+i);if(!nd)continue;nd.style.left=(R.np[i]*100)+'%';const z=zoneW(s),zn=$('zn'+i);zn.style.left=((s.zc-z/2)*100)+'%';zn.style.width=(z*100)+'%';const pw=perfW()/z*100;zn.firstChild.style.left=(50-pw/2)+'%';zn.firstChild.style.width=pw+'%';drawScene(i,t,dt)}}
 function burst(i,cb,perf){const c=shaftCalc(i);return Math.max(100,c.inc*5*(1+cb*.15*(sk('over')?1.5:1))*(perf?(sk('gold')?4:2):1)*(1+.25*S.power.ref))}
@@ -521,7 +523,7 @@ function hitAnom(id,e){const a=R.anoms.find(x=>x.id===id);if(!a)return;a.hp--;SF
 function crackAnom(a,e){const p=pos(e);R.anoms=R.anoms.filter(x=>x!==a);if(a.el)a.el.remove();S.stats.anoms++;dc('anom');
  const lm=(1+.3*S.relics.lens)*(1+.1*rl('mag'))*(1+.2*S.power.rad)*(1+.25*S.power.ref),r=Math.random();
  if(r<.5){const amt=Math.max(2500,totalInc()*rnd(15,30))*lm;earn(amt);flt(p,'+$'+fmt(amt),'#f2c14e',true)}
- else if(r<.8){const g=Math.max(1,Math.round((1+a.i)*rnd(.7,1.6)*(1+.3*S.relics.lens)));S.gems+=g;flt(p,'+'+g+' GEMS','#9fe3da',true)}
+ else if(r<.8){const g=Math.max(1,Math.round((1+a.i*.5)*rnd(.7,1.4)));S.gems+=g;flt(p,'+'+g+' GEMS','#9fe3da',true)}
  else{S.shafts[a.i].frz=Date.now()+15000;flt(p,'FRENZY x3!','#86c24f',true);toast(SHAFTS[a.i].n+' FRENZY: x3 value for 15s','#86c24f')}
  chips(a.i,14,'#c39cf0');parts(p,'#c39cf0',12);SFX.loot();shake(1);dirty()}
 /* ================= EXPLORE ================= */
@@ -549,7 +551,7 @@ function loot(T,e){const E=S.exp,pr=sk('prosp')?2:1,lm=(1+.15*(E.lvl-1))*pr*4;SF
  else if(T.t==='jackpot'){const amt=Math.max(1e5,totalInc(true)*rnd(8,18))*lm*10;E.bag.cash+=amt;E.bag.gems+=10;flt(e,'JACKPOT! +$'+fmt(amt),'#fff2b0',true);parts(e,'#f2c14e',20);SFX.perfect();shake(2)}
  else if(T.t==='key'){E.key=1;flt(e,'VAULT KEY!','#f2c14e',true);SFX.loot();E.g.forEach(c=>{if(c.t==='chest'&&c.r&&c.lk){c.lk=0;openChest(e)}})}
  else if(T.t==='chest'){if(E.key)openChest(e);else{T.lk=1;flt(e,'LOCKED: FIND THE KEY','#e8735a',true)}}
- else if(T.t==='gem'){const n=(2+Math.floor(E.lvl/3))*pr*2;E.bag.gems+=n;flt(e,'+'+n+' GEMS','#9fe3da',true)}
+ else if(T.t==='gem'){const n=(1+Math.floor(E.lvl/4))*pr;E.bag.gems+=n;flt(e,'+'+n+' GEMS','#9fe3da',true)}
  else{E.bag[T.t]+=pr*2;flt(e,'+'+pr*2,MAT[T.t].c,true);parts(e,MAT[T.t].c,8)}}
 function digCollapse(){const E=S.exp;E.over='collapse';E.inst=100;E.g.forEach(t=>t.r=1);S.stats.collapsedDigs++;SFX.collapse();shake(3);toast('TUNNEL COLLAPSE — the haul is lost','#e8735a')}
 function extract(){const E=S.exp;if(!E||E.over)return;const b=E.bag;S.rec.bigDig=Math.max(S.rec.bigDig||0,b.cash);earn(b.cash);S.gems+=b.gems;for(const k in MAT)S.mats[k]+=b[k];S.stats.digs++;dc('dig');
@@ -648,7 +650,7 @@ const RES=[
  {k:'sonar',n:'Echo Processing',d:'+1 max sonar',g:3,max:5},
  {k:'night',n:'Night Shift',d:'+10% offline efficiency',g:6,max:5}];
 const rl=k=>(S.res&&S.res.lv[k])||0;
-const resCost=r=>r.g*(rl(r.k)+1)*(rl(r.k)+1);
+const resCost=r=>r.g*3*(rl(r.k)+1)*(rl(r.k)+1);
 const resTime=r=>60*Math.pow(rl(r.k)+1,2);
 function startRes(k){const r=RES.find(x=>x.k===k);if(S.res.cur||rl(k)>=r.max)return;const c=resCost(r);if(S.gems<c){SFX.miss();return}S.gems-=c;S.res.cur={k,end:Date.now()+resTime(r)*1000,dur:resTime(r)};SFX.buy();toast('Research started: '+r.n,'#4fb0a5');renderJobs()}
 function mgrCost(i){const l=S.mgr[i];return Math.round((l?6+6*l:5)*(1+i*.6))}
@@ -765,7 +767,7 @@ const DE={
 'Reactor Grid':'Reaktornetz','Extraction':'Förderung','Refining':'Veredelung','Anomaly Radar':'Anomalie-Radar','Idle Mode':'Idle-Modus','Active Mode':'Aktiv-Modus','Reactor Maxed':'Reaktor maximal','Relic Lab':'Relikt-Labor','Craft':'Herstellen','Max':'Max',
 '+15% passive income per cell (best for idle & offline)':'+15% passives Einkommen pro Zelle (gut für Idle & offline)','+8% income, +25% Pulse & anomaly bursts per cell':'+8% Einkommen, +25% Pulse- & Kristall-Bonus pro Zelle','+30% anomaly spawn rate, +20% anomaly loot per cell':'+30% mehr Kristalle, +20% Kristall-Beute pro Zelle',
 'Dig finds become permanent upgrades. Kept after Core Collapse.':'Grabungsfunde werden zu dauerhaften Upgrades. Bleiben nach dem Kern-Kollaps.',
-'+10% all income per level':'+10% gesamtes Einkommen pro Level','Wider Pulse zone, faster heat venting':'Breitere Pulse-Zone, schnelleres Abkühlen','+30% anomaly rewards per level':'+30% Kristall-Belohnung pro Level','+1 drone: auto-cracks anomalies, +5% income':'+1 Drohne: knackt Kristalle automatisch, +5% Einkommen','+2 max sonar, faster recharge':'+2 max. Sonar, lädt schneller','-8% dig instability per level':'-8% Grabungs-Instabilität pro Level',
+'+10% all income per level':'+10% gesamtes Einkommen pro Level','Wider Pulse zone, faster heat venting':'Breitere Pulse-Zone, schnelleres Abkühlen','+30% crystal cash per level':'+30% Kristall-Geld pro Level','+1 drone: auto-cracks anomalies, +5% income':'+1 Drohne: knackt Kristalle automatisch, +5% Einkommen','+2 max sonar, faster recharge':'+2 max. Sonar, lädt schneller','-8% dig instability per level':'-8% Grabungs-Instabilität pro Level',
 'DARK MATTER':'DUNKLE MATERIE','Core Collapse':'Kern-Kollaps','Collapse the Core':'Kern kollabieren lassen','Tap again to confirm':'Nochmal tippen zum Bestätigen','EARNED THIS RUN':'IN DIESEM LAUF VERDIENT','COLLAPSE YIELDS':'KOLLAPS BRINGT','Skill Tree':'Skill-Baum','Owned':'Gekauft',
 'Implode the outpost into the core. Resets cash, shafts and dig layer. Keeps gems, reactor, relics, materials and skills.':'Lass den Außenposten in den Kern stürzen. Setzt Geld, Schächte und Grabungsebene zurück. Gems, Reaktor, Relikte, Materialien und Skills bleiben.',
 'Each run starts with Basalt Seam unlocked and $100K':'Jeder Lauf startet mit Basalt-Schacht und $100K','Perfect pulses pay x4 instead of x2':'Perfekte Pulses zahlen x4 statt x2','Offline cap 4h → 12h, efficiency 75% → 100%':'Offline-Limit 4h → 12h, Effizienz 75% → 100%','All expedition loot x2':'Alle Grabungsbeute x2','x1.5 all income per level':'x1,5 gesamtes Einkommen pro Level','+5 combo cap, combo bonus +50%':'+5 Combo-Limit, Combo-Bonus +50%','First gas pocket of every dig is absorbed':'Die erste Gastasche jeder Grabung wird abgefangen','All shaft unlock costs -40%':'Alle Schacht-Kosten -40%','Drones also fire automatic Pulses':'Drohnen pulsen auch automatisch','x3 all income. The core remembers.':'x3 gesamtes Einkommen. Der Kern erinnert sich.',
@@ -793,7 +795,7 @@ const DE={
 "Open JOBS: daily missions, research and achievements.":"Öffne JOBS: tägliche Missionen, Forschung und Erfolge.",
 "Daily jobs reset at midnight and pay gems. Research takes real time and keeps going while the game is closed. Every achievement is +2% income forever.":"Tägliche Jobs erneuern sich um Mitternacht und zahlen Gems. Forschung braucht echte Zeit und läuft weiter, wenn das Spiel zu ist. Jeder Erfolg gibt für immer +2% Einkommen.",
 "Last stop: open CORE.":"Letzte Station: öffne KERN.",
-"Once you earn $10B in a run (x5 more after every collapse) you can COLLAPSE THE CORE: start over with Dark Matter, a permanent bonus. That is everything. Good luck, Operator!":"Sobald du in einem Lauf $10B verdienst (nach jedem Kollaps x5 mehr), kannst du den KERN KOLLABIEREN lassen: Neustart mit Dunkler Materie, einem dauerhaften Bonus. Das war alles. Viel Glück, Operator!",
+"Once you earn $10B in a run (x8 more after every collapse) you can COLLAPSE THE CORE: start over with Dark Matter, a permanent bonus. That is everything. Good luck, Operator!":"Sobald du in einem Lauf $10B verdienst (nach jedem Kollaps x8 mehr), kannst du den KERN KOLLABIEREN lassen: Neustart mit Dunkler Materie, einem dauerhaften Bonus. Das war alles. Viel Glück, Operator!",
 "Operator, you're live. Welcome to Outpost 9, HollowDeep Mining's deepest drill site.":"Operator, du bist live. Willkommen in Außenposten 9, der tiefsten Bohrstelle von HollowDeep Mining.",
 "The last crew left in a hurry. Their coffee is still warm. Let's get the money flowing before Head Office starts asking questions.":"Die letzte Crew ist überstürzt abgehauen. Ihr Kaffee ist noch warm. Bringen wir das Geld zum Fließen, bevor die Zentrale Fragen stellt.",
 "Dr. Elin Voss, geology. Basalt this dense should not exist this close to the surface.":"Dr. Elin Voss, Geologie. So dichter Basalt dürfte so nah an der Oberfläche gar nicht existieren.",
