@@ -262,6 +262,7 @@ nav button{font-size:8px}
 .fctl button{width:62px;height:58px;border-radius:8px;background:#5b636b;border:2px solid var(--ink);box-shadow:inset 0 3px 0 #7f8890,0 4px 0 var(--ink);font-weight:900;font-size:20px;color:#fff;touch-action:none}
 .fctl button.dn{transform:translateY(3px);box-shadow:inset 0 3px 0 #7f8890,0 1px 0 var(--ink);filter:brightness(1.2)}
 .fctl .fsp{flex:1}.fctl .fju{background:var(--tl);font-size:11px}.fctl .fat{background:var(--rd);font-size:12px;width:72px}.fctl .fbo{background:var(--or);font-size:12px;color:#1a1210}
+.icon.adm{background:var(--rd);box-shadow:inset 0 2px 0 #e7765a,0 3px 0 var(--ink);animation:blink 1.4s steps(2) infinite}.admg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.admg .btn{margin:0;padding:10px 4px;font-size:10px}.admh{grid-column:1/-1;font-size:10px;font-weight:900;color:var(--or);letter-spacing:.15em;margin-top:8px}
 </style>
 </head>
 <body>
@@ -271,7 +272,7 @@ nav button{font-size:8px}
   <div class="logo"><img class="px" id="logoI" width="28" height="28"><div><div class="lt">ABYSSAL CORE</div><div class="ls" id="hDepth">DEPTH -120M</div></div></div>
   <div class="res" style="color:#9fe3da" id="hGem"></div>
   <div class="res" style="color:#c39cf0" id="hDm"></div>
-  <button class="icon" data-a="mute" id="muteBtn">SND</button>
+  <button class="icon adm" data-a="admP" id="admChip" style="display:none">ADM</button><button class="icon" data-a="mute" id="muteBtn">SND</button>
   <button class="icon" data-a="settings" id="gearBtn"></button>
  </div>
  <div class="lcd"><div class="cash"><span>$</span><b id="hCash">0</b></div><div class="inc"><small>PER SEC</small><span id="hInc">+0</span></div></div>
@@ -299,7 +300,8 @@ nav button{font-size:8px}
 <script>
 'use strict';
 /* ================= DATA ================= */
-const SAVE_KEY='abyssalCore.v1';
+let ADMIN=false;try{ADMIN=localStorage.getItem('abyssalCore.profile')==='admin'}catch(e){}
+const SAVE_KEY=ADMIN?'abyssalCore.admin':'abyssalCore.v1';
 const SHAFTS=[
  {n:'Dirt Layer',c:'#c98a4e',ore:'#e8963a',rock:['#3b2819','#4a3322','#5c3f2a','#7a5636'],val:100,unlock:0,cs:100,dp:120},
  {n:'Basalt Seam',c:'#9aa6b0',ore:'#dfe6ea',rock:['#1f2226','#2a2e33','#363b41','#4b5158'],val:800,unlock:50000,cs:1600,dp:950},
@@ -629,7 +631,7 @@ function collapse(){const g=dmGain();if(g<1)return;const now=Date.now();if(!R.co
  buildMine();renderCore();save()}
 
 /* ================= SETTINGS / SAVE ================= */
-function save(){S.t=Date.now();try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(R.noSave)return;S.t=Date.now();try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 function load(){let raw=null;try{raw=localStorage.getItem(SAVE_KEY)}catch(e){}if(!raw)return false;try{S=merge(fresh(),JSON.parse(raw));return true}catch(e){return false}}
 function encodeSave(){save();return btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
 function settings(){const st=S.stats;modal(`<div class="mh">Settings</div>
@@ -640,7 +642,7 @@ function settings(){const st=S.stats;modal(`<div class="mh">Settings</div>
  <div class="stat"><span>CRYSTALS CRACKED</span><b>${st.anoms}</b></div><div class="stat"><span>DIGS SAVED / LOST</span><b>${st.digs} / ${st.collapsedDigs}</b></div>
  <div class="stat"><span>CORE COLLAPSES</span><b>${S.collapses}</b></div>
  <p class="dim sm" style="margin-top:10px">Saves every 10s on this device. No internet needed.</p>
- <button class="btn gn" data-a="tutRe">Replay Tutorial</button>
+ <button class="btn gn" data-a="tutRe">Replay Tutorial</button><button class="btn ${ADMIN?'gn':'rd'}" data-a="admSw" id="admBtn">${ADMIN?(S.lang==='de'?'Zurück zum Hauptspielstand':'Back to main save'):(S.lang==='de'?'Admin-Modus (eigener Spielstand)':'Admin mode (separate save)')}</button>${ADMIN?`<button class="btn" data-a="admP">Admin Panel</button>`:''}
  <button class="btn rd" data-a="reset" id="rstBtn">Wipe Save</button><button class="btn st" data-a="close">Close</button>`)}
 function doExport(){const s=encodeSave();modal(`<div class="mh">Export Save</div><p>Copy this string somewhere safe.</p><textarea id="exT" readonly>${s}</textarea><button class="btn" data-a="copy">Copy</button><button class="btn st" data-a="settings">Back</button>`);setTimeout(()=>{const t=$('exT');t&&t.select()},50)}
 function doCopy(){const t=$('exT');if(!t)return;t.select();t.setSelectionRange(0,99999);let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(()=>toast('Copied','#86c24f'),()=>{});else toast(ok?'Copied':'Select and copy manually','#86c24f')}
@@ -862,7 +864,7 @@ function openFight(){if(!heartOK()||(R.heartCd||0)>Date.now()||R.fight)return;co
  const bossBox=()=>({x:F.b.x-17,y:F.b.y-17,w:34,h:34});
  const dmgBoss=(d,lbl,col)=>{if(F.hp<=0)return;const sh=F.b.shield>0;if(sh&&!wl('plasma')){F.fx.push({t:'txt',x:F.b.x,y:F.b.y-22,s:S.lang==='de'?'SCHILD':'SHIELD',c:'#c39cf0',l:.6});tone(900,.05,'square',.03);return}const v=d*(sh?.4+.05*wl('plasma'):1)*(F.b.st==='ground'?1.5:1);F.hp-=v;F.b.hit=.12;F.fx.push({t:'txt',x:F.b.x+rnd(-8,8),y:F.b.y-22,s:(lbl||'')+fmt(v),c:col||'#fff',l:.7});SFX.crack();if(F.hp<=0){F.won=1;F.wonT=.8}};
  const swing=()=>{const p=F.p,hx=p.x+p.dir*11-10,hy=p.y-20,bb=bossBox();tone(200,.06,'sawtooth',.04,.5);if(hx<bb.x+bb.w&&hx+20>bb.x&&hy<bb.y+bb.h&&hy+20>bb.y){const t=tapDmg();dmgBoss(t.d*(1+.5*rl('boss')),t.c?'CRIT ':'',t.c?'#f2c14e':'#fff');F.shake=t.c?4:2}};
- const hurt=()=>{const p=F.p;if(p.inv>0||F.won)return;p.hp--;p.inv=1.2;p.vy=-120;p.vx=-p.dir*60;F.shake=5;SFX.miss();vib(30);if(p.hp<=0){F.lost=1;F.lostT=.8}};
+ const hurt=()=>{const p=F.p;if(p.inv>0||F.won||R.god)return;p.hp--;p.inv=1.2;p.vy=-120;p.vx=-p.dir*60;F.shake=5;SFX.miss();vib(30);if(p.hp<=0){F.lost=1;F.lostT=.8}};
  let last=performance.now();
  (function loop(){if(R.fight!==F)return;const nw=performance.now(),dt=Math.min(.05,(nw-last)/1000);last=nw;const p=F.p,b=F.b,now=Date.now();
   if(F.won){F.wonT-=dt;if(F.wonT<=0){F.cleanup();return endFight(true)}}else if(F.lost||now>F.end){F.lostT=(F.lostT||.8)-dt;if(F.lostT<=0||now>F.end){F.cleanup();return endFight(false)}}
@@ -1012,6 +1014,31 @@ function tr(t){if(S.lang!=='de'||!t)return t;const k=t.trim();if(DE[k]!==undefin
 function trNode(n){if(S.lang!=='de')return;if(n.nodeType===3){const p=n.parentNode;if(!p||p.nodeName==='TEXTAREA'||p.id==='dt')return;const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}else if(n.nodeType===1&&n.nodeName!=='TEXTAREA'){for(const c of n.childNodes)trNode(c)}}
 new MutationObserver(ms=>{if(S.lang!=='de')return;for(const m of ms){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trNode)}}).observe(document.body,{subtree:true,childList:true,characterData:true});
 
+/* ================= ADMIN MODE (separate save) ================= */
+function switchProfile(){const to=ADMIN?'main':'admin';const now=Date.now();if(!R.confirm.adm||now-R.confirm.adm>3000){R.confirm.adm=now;const b=$('admBtn');if(b)b.textContent=S.lang==='de'?'Nochmal tippen zum Wechseln':'Tap again to switch';return}
+ save();try{localStorage.setItem('abyssalCore.profile',to)}catch(e){}location.reload()}
+function adminPanel(){if(!ADMIN)return;const de=S.lang==='de',B=(c,t,cl)=>`<button class="btn ${cl||'st'}" data-a="adm" data-c="${c}">${t}</button>`;
+ modal(`<div class="mh" style="color:#e8735a">Admin Panel</div><p class="dim sm">${de?'Nur dein Test-Spielstand. Dein Hauptspielstand bleibt unberührt.':'Test save only. Your main save is untouched.'}</p>
+ <div class="admg"><div class="admh">${de?'GELD & WÄHRUNG':'MONEY & CURRENCY'}</div>${B('cash','+1h $','gn')}${B('cash1k','$ x1000','gn')}${B('gems','+1000 Gems','tq')}${B('dm','+50 DM','pu')}${B('mats','+100 Mat.')}
+ <div class="admh">${de?'FORTSCHRITT':'PROGRESS'}</div>${B('shafts',de?'Alle Schächte':'All shafts')}${B('maxall',de?'Alles max':'Max all')}${B('regp',de?'Gebiet +1':'Region +1','pu')}${B('regm',de?'Gebiet −1':'Region −1','pu')}${B('dig',de?'Sonar voll, Ebene +3':'Full sonar, layer +3')}${B('off',de?'+1h offline':'+1h offline')}
+ <div class="admh">${de?'EVENTS & GEGNER':'EVENTS & ENEMIES'}</div>${B('golem','Golem')}${B('foe',de?'Käfer/Spinne':'Beetle/Spider')}${B('crys',de?'Kristall':'Crystal')}${B('cart',de?'Goldlore':'Gold cart')}${B('rush',de?'Goldrausch':'Gold rush')}
+ <div class="admh">BOSS & CUTSCENES</div>${B('boss',de?'Boss starten':'Start boss','rd')}${B('god',(R.god?'✓ ':'')+(de?'Unsterblich':'God mode'),'rd')}${B('cutin','Cutscene: Intro')}${B('cutwin','Cutscene: '+(de?'Sieg':'Win'))}
+ <div class="admh">${de?'SONSTIGES':'OTHER'}</div>${B('story',de?'Story neu':'Replay story')}${B('wipe',de?'Admin-Stand löschen':'Wipe admin save','rd')}</div>
+ <button class="btn st" data-a="close">${de?'Schließen':'Close'}</button>`)}
+function adminCmd(c,e){if(!ADMIN)return;const all=()=>{for(let i=1;i<NS;i++){S.shafts[i].u=true}};
+ switch(c){case'cash':earn(Math.max(1e6,totalInc(true)*3600));break;case'cash1k':S.cash=Math.max(1e6,S.cash*1000);S.runEarned=Math.max(S.runEarned,S.cash);break;
+ case'gems':S.gems+=1000;break;case'dm':S.dm+=50;S.dmTotal+=50;break;case'mats':for(const k in S.mats)S.mats[k]+=100;break;
+ case'shafts':S.collapses=Math.max(S.collapses,8);all();buildMine();break;
+ case'maxall':for(const r of RELICS)S.relics[r.k]=r.max;for(const w of WEP)S.wep[w.k]=w.max;for(const r of RES)S.res.lv[r.k]=r.max;for(const k of SKILLS)S.skills[k.k]=k.max;S.mgr=S.mgr.map(()=>10);S.power.max=15;break;
+ case'regp':S.asc=(S.asc||0)+1;applyRegion();buildMine();break;case'regm':S.asc=Math.max(0,(S.asc||0)-1);applyRegion();buildMine();break;
+ case'dig':S.sonar=sonarMax();S.expLvl+=3;break;case'off':closeModal();offline(3600);return;
+ case'golem':closeModal();setTab('mine');spawnBoss();return;case'foe':closeModal();setTab('mine');spawnFoe();return;case'crys':closeModal();setTab('mine');spawnAnom();return;case'cart':closeModal();spawnCart();return;case'rush':closeModal();goldRush();return;
+ case'boss':S.collapses=Math.max(S.collapses,8);all();R.heartCd=0;closeModal();startBoss();return;case'god':R.god=!R.god;break;
+ case'cutin':closeModal();cutscene('intro');return;case'cutwin':closeModal();cutscene('win');return;
+ case'story':S.story={};S.tut=-1;break;
+ case'wipe':try{localStorage.removeItem(SAVE_KEY)}catch(x){}R.noSave=1;location.reload();return}
+ SFX.buy();toast('ADMIN: '+c,'#e8735a');save();dirty();adminPanel()}
+
 /* ================= STORY ================= */
 const WHO={mara:{n:'MARA · CHIEF ENGINEER',c:'#f2c14e'},voss:{n:'DR. VOSS · GEOLOGIST',c:'#9cc0e8'},core:{n:'? ? ?',c:'#c39cf0'}};
 const STORY={
@@ -1088,7 +1115,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'craft':craft(d.k);break;case'skill':buySkill(d.k);break;case'collapse':collapse();break;
  case'settings':settings();break;case'mute':toggleMute();break;case'export':doExport();break;case'copy':doCopy();break;
  case'importOpen':modal(`<div class="mh">Import Save</div><p>Paste an exported save string. This replaces current progress.</p><textarea id="imT"></textarea><button class="btn" data-a="import">Load Save</button><button class="btn st" data-a="settings">Back</button>`);break;
- case'import':doImport();break;case'dnext':dNext();break;case'wep':buyWep(d.k,e);break;case'fight':startBoss();break;case'gearup':closeModal();setTab('sys');setTimeout(()=>{const w=document.querySelector('[data-a=wep]');w&&w.scrollIntoView({block:'center'})},50);break;case'lang':S.lang=S.lang==='de'?'en':'de';closeModal();setTab(R.tab);settings();break;case'od':overdrive(+d.i,e);break;case'mhire':hireMgr(+d.i,e);break;case'claim':claimDaily(+d.i,e);break;case'research':startRes(d.k);break;case'music':S.music=!S.music;settings();break;case'tutOk':S.tut++;R.tutScroll=1;SFX.tap();tutUI();break;case'tutSkip':S.tut=-1;tutUI();toast('Tutorial skipped. Replay it in Settings.','#9c8a76');break;case'tutRe':S.tut=0;R.tutScroll=1;closeModal();setTab('mine');break;case'reset':doReset();break;case'close':closeModal();break}});
+ case'import':doImport();break;case'dnext':dNext();break;case'admSw':switchProfile();break;case'admP':adminPanel();break;case'adm':adminCmd(d.c,e);break;case'wep':buyWep(d.k,e);break;case'fight':startBoss();break;case'gearup':closeModal();setTab('sys');setTimeout(()=>{const w=document.querySelector('[data-a=wep]');w&&w.scrollIntoView({block:'center'})},50);break;case'lang':S.lang=S.lang==='de'?'en':'de';closeModal();setTab(R.tab);settings();break;case'od':overdrive(+d.i,e);break;case'mhire':hireMgr(+d.i,e);break;case'claim':claimDaily(+d.i,e);break;case'research':startRes(d.k);break;case'music':S.music=!S.music;settings();break;case'tutOk':S.tut++;R.tutScroll=1;SFX.tap();tutUI();break;case'tutSkip':S.tut=-1;tutUI();toast('Tutorial skipped. Replay it in Settings.','#9c8a76');break;case'tutRe':S.tut=0;R.tutScroll=1;closeModal();setTab('mine');break;case'reset':doReset();break;case'close':closeModal();break}});
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
@@ -1125,6 +1152,7 @@ $('logoI').src=SP.orb;$('splI').src=SP.orb;setTimeout(()=>{$('splash').classList
 $('hGem').innerHTML=ic('gem',2)+'<span id="hGemN">0</span>';$('hDm').innerHTML=ic('dm',2)+'<span id="hDmN">0</span>';
 document.querySelectorAll('.nvi').forEach(im=>{const k=im.dataset.s;im.src=SP[k];im.width=SPD[k][0]*2.4;im.height=SPD[k][1]*2.4});
 let canSave=true;try{localStorage.setItem('ac_t','1');canSave=localStorage.getItem('ac_t')==='1'}catch(e){canSave=false}
+if(ADMIN){$('admChip').style.display='';document.title='Abyssal Core (ADMIN)'}
 const had=load();applyRegion();if(!S.lang)S.lang=((navigator.language||'').toLowerCase().startsWith('de')?'de':'en');$('muteBtn').textContent=S.muted?'OFF':'SND';
 buildMine();
 if(had)offline((Date.now()-S.t)/1000);
