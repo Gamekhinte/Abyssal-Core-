@@ -253,6 +253,15 @@ nav button{font-size:8px}
 #cut .cap.in{animation:capin 1s steps(5) forwards}@keyframes capin{to{opacity:1}}
 #cut .skip{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;font-size:10px;color:#777;font-weight:900;letter-spacing:.1em}
 .bossban{border-color:#8a2b19;background-color:#2e1612}.bb-t{font-weight:900;font-size:16px;color:#e8735a;letter-spacing:.08em;text-shadow:2px 2px 0 #000;animation:blink 1s steps(2) infinite}.bb-p{font-size:12px;color:#f1dfb8;margin-top:6px;line-height:1.45}
+#fight{position:fixed;inset:0;z-index:95;background:#0a0612;display:flex;flex-direction:column;align-items:stretch;justify-content:stretch;padding:0;gap:0}
+#fight .fhud{padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--plate);border-bottom:3px solid var(--ink)}
+#fight .fh{color:#e8735a;font-size:13px;letter-spacing:.1em;text-shadow:2px 2px 0 #000}#fight .ft{font-size:16px;font-weight:900;color:#f2c14e}
+#fight .bhp.big{height:12px;margin-top:6px}.php{margin-top:5px;color:#e8735a;font-size:16px;letter-spacing:2px;text-shadow:1px 1px 0 #000}.php i{font-style:normal;color:#3a2e25}
+#fcv{flex:1;width:100%;min-height:0;object-fit:contain;background:#0a0612;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.fctl{display:flex;gap:8px;padding:10px 10px calc(12px + env(safe-area-inset-bottom));background:var(--plate);border-top:3px solid var(--ink);touch-action:none}
+.fctl button{width:62px;height:58px;border-radius:8px;background:#5b636b;border:2px solid var(--ink);box-shadow:inset 0 3px 0 #7f8890,0 4px 0 var(--ink);font-weight:900;font-size:20px;color:#fff;touch-action:none}
+.fctl button.dn{transform:translateY(3px);box-shadow:inset 0 3px 0 #7f8890,0 1px 0 var(--ink);filter:brightness(1.2)}
+.fctl .fsp{flex:1}.fctl .fju{background:var(--tl);font-size:11px}.fctl .fat{background:var(--rd);font-size:12px;width:72px}.fctl .fbo{background:var(--or);font-size:12px;color:#1a1210}
 </style>
 </head>
 <body>
@@ -786,7 +795,7 @@ function hitFoe(id,e,dmg){const f=R.foes.find(x=>x.id===id);if(!f)return;let d=d
  if(f.hp<=0){const p=pos(e||f.el);R.foes=R.foes.filter(x=>x!==f);if(f.el)f.el.remove();S.stats.foes=(S.stats.foes||0)+1;const amt=Math.max(5000,totalInc()*rnd(10,20));earn(amt);
   const pool=['fossil','fossil','circuit','shard'];if(Math.random()<.3)pool.push('void');const m1=pool[Math.random()*pool.length|0],n1=1+(Math.random()<.4?1:0);S.mats[m1]+=n1;
   flt(p,'+$'+fmt(amt),'#f2c14e',true);setTimeout(()=>flt(p,'+'+n1+' '+(S.lang==='de'?'Material':'material'),MAT[m1].c,true),200);SFX.loot();parts(p,'#a8d86e',12);dirty()}else updFoe(f)}
-function autoWeapons(dt,now){const tgt=R.fight?'heart':R.boss?'boss':R.foes.length?'foe':null;if(!tgt)return;
+function autoWeapons(dt,now){if(R.fight)return;const tgt=R.boss?'boss':R.foes.length?'foe':null;if(!tgt)return;
  const hit=(d,lbl,col)=>{if(tgt==='heart'){if(R.fight.shield&&!wl('plasma'))return;R.fight.hp-=d*(R.fight.shield?.4+.05*wl('plasma'):1);if(R.fight.hp<=0)endFight(true);const h=$('fight');if(h&&lbl)flt(h.querySelector('.heart'),lbl,col)}else if(tgt==='boss'){hitBoss(null,d);if(lbl&&R.boss&&R.boss.el)flt(R.boss.el,lbl,col)}else{const f=R.foes[0];hitFoe(f.id,null,d);if(lbl&&f.el&&f.el.isConnected)flt(f.el,lbl,col)}};
  if(wl('dyn')){R.dynT=(R.dynT||0)+dt;if(R.dynT>=Math.max(2,6-.3*wl('dyn'))){R.dynT=0;const d=5+3*wl('dyn');SFX.collapse();shake(1);hit(d,'BOOM '+fmt(d),'#f2c14e')}}
  if(wl('lance')){R.lnT=(R.lnT||0)+dt;if(R.lnT>=1){R.lnT=0;hit(1+.6*wl('lance'),null)}}}
@@ -835,20 +844,84 @@ function eventTick(dt){R.evT=(R.evT===undefined?90:R.evT)-dt;if(R.evT<=0){R.evT=
 /* finale: heart of the core */
 function heartOK(){return S.shafts[6].u}
 function heartHP(){return Math.round(180*(1+.8*(S.asc||0)))}
-function openFight(){if(!heartOK()||(R.heartCd||0)>Date.now())return;const hp=heartHP();R.fight={hp,max:hp,end:Date.now()+40000,shield:0,nextS:Date.now()+6000};
- const f=document.createElement('div');f.id='fight';f.innerHTML=`<div class="fh">${regBoss()} · REBIRTH ${(S.asc||0)+1}</div><div class="bhp big"><i id="fhp"></i></div><div class="ft" id="ft"></div><button class="heart" data-hb="1" style="filter:hue-rotate(${reg().hue}deg)"><img class="px" src="${SP.core}" width="180" height="180"></button><div class="fs" id="fs">TAP THE HEART!</div>`;document.body.appendChild(f);SFX.over();shake(3)}
+function bossSprite(){const k='boss'+reg().hue;if(SPC[k])return SPC[k];const c=document.createElement('canvas'),rows=SPR.core;c.width=rows[0].length;c.height=rows.length;const x=c.getContext('2d');rows.forEach((r,y)=>{for(let i=0;i<r.length;i++){const col=PAL[r[i]];if(col){x.fillStyle=hueHex(col,reg().hue);x.fillRect(i,y,1,1)}}});return SPC[k]=c}
+function arenaHP(){return Math.round(85*(1+.8*(S.asc||0)))}
+function openFight(){if(!heartOK()||(R.heartCd||0)>Date.now()||R.fight)return;const de=S.lang==='de';
+ const f=document.createElement('div');f.id='fight';
+ f.innerHTML=`<div class="fhud"><div class="row sb"><b class="fh">${regBoss()}</b><span class="ft" id="ft"></span></div><div class="bhp big" style="width:100%"><i id="fhp"></i></div><div class="php" id="php"></div></div><canvas id="fcv"></canvas>
+ <div class="fctl"><button data-k="L">◀</button><button data-k="R">▶</button><span class="fsp"></span>${wl('dyn')?`<button data-k="B" class="fbo">TNT</button>`:''}<button data-k="J" class="fju">${de?'SPRUNG':'JUMP'}</button><button data-k="A" class="fat">${de?'HIEB':'HIT'}</button></div>`;
+ document.body.appendChild(f);const cv=$('fcv'),W=160,H=Math.max(200,Math.min(250,Math.round(160*cv.clientHeight/cv.clientWidth)));cv.width=W;cv.height=H;const x=cv.getContext('2d');x.imageSmoothingEnabled=false;
+ const FL=H-12,PL=[{x:0,w:W,y:FL},{x:10,w:44,y:FL-46},{x:106,w:44,y:FL-46},{x:56,w:48,y:FL-88},{x:6,w:38,y:FL-128},{x:116,w:38,y:FL-128}];
+ const hp=arenaHP(),php=5+Math.floor(wl('pick')/5);const bg=tex(W,H,SHAFTS[6].rock,77,30),bsp=bossSprite();
+ const F=R.fight={hp,max:hp,end:Date.now()+90000,keys:{},p:{x:30,y:FL,vx:0,vy:0,dir:1,on:true,hp:php,max:php,inv:0,atk:0,acd:0,bcd:0,lt:0},b:{x:80,y:FL-150,t:0,st:'fly',stT:0,shield:0,orbT:2.5,slamT:8,shT:6},shots:[],waves:[],bombs:[],fx:[],shake:0};
+ const press=k=>{const p=F.p;if(k==='J'&&p.on){p.vy=-200;p.on=false;tone(500,.08,'square',.04,1.6)}if(k==='A'&&p.acd<=0){p.atk=.16;p.acd=.3;swing()}if(k==='B'&&p.bcd<=0&&wl('dyn')){p.bcd=Math.max(3,8-.3*wl('dyn'));F.bombs.push({x:p.x,y:p.y-10,vx:p.dir*85,vy:-150});tone(300,.1,'triangle',.06)}};
+ f.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ac();try{b.setPointerCapture(e.pointerId)}catch(_){}F.keys[k]=1;b.classList.add('dn');press(k)});const up=e=>{F.keys[k]=0;b.classList.remove('dn')};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,up))});
+ const KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'J',' ':'J',x:'A',X:'A',c:'B',C:'B'};
+ const kd=e=>{const k=KM[e.key];if(!k)return;e.preventDefault();if(!F.keys[k])press(k);F.keys[k]=1},ku=e=>{const k=KM[e.key];if(k)F.keys[k]=0};addEventListener('keydown',kd);addEventListener('keyup',ku);
+ F.cleanup=()=>{removeEventListener('keydown',kd);removeEventListener('keyup',ku)};
+ const bossBox=()=>({x:F.b.x-17,y:F.b.y-17,w:34,h:34});
+ const dmgBoss=(d,lbl,col)=>{if(F.hp<=0)return;const sh=F.b.shield>0;if(sh&&!wl('plasma')){F.fx.push({t:'txt',x:F.b.x,y:F.b.y-22,s:S.lang==='de'?'SCHILD':'SHIELD',c:'#c39cf0',l:.6});tone(900,.05,'square',.03);return}const v=d*(sh?.4+.05*wl('plasma'):1)*(F.b.st==='ground'?1.5:1);F.hp-=v;F.b.hit=.12;F.fx.push({t:'txt',x:F.b.x+rnd(-8,8),y:F.b.y-22,s:(lbl||'')+fmt(v),c:col||'#fff',l:.7});SFX.crack();if(F.hp<=0){F.won=1;F.wonT=.8}};
+ const swing=()=>{const p=F.p,hx=p.x+p.dir*11-10,hy=p.y-20,bb=bossBox();tone(200,.06,'sawtooth',.04,.5);if(hx<bb.x+bb.w&&hx+20>bb.x&&hy<bb.y+bb.h&&hy+20>bb.y){const t=tapDmg();dmgBoss(t.d*(1+.5*rl('boss')),t.c?'CRIT ':'',t.c?'#f2c14e':'#fff');F.shake=t.c?4:2}};
+ const hurt=()=>{const p=F.p;if(p.inv>0||F.won)return;p.hp--;p.inv=1.2;p.vy=-120;p.vx=-p.dir*60;F.shake=5;SFX.miss();vib(30);if(p.hp<=0){F.lost=1;F.lostT=.8}};
+ let last=performance.now();
+ (function loop(){if(R.fight!==F)return;const nw=performance.now(),dt=Math.min(.05,(nw-last)/1000);last=nw;const p=F.p,b=F.b,now=Date.now();
+  if(F.won){F.wonT-=dt;if(F.wonT<=0){F.cleanup();return endFight(true)}}else if(F.lost||now>F.end){F.lostT=(F.lostT||.8)-dt;if(F.lostT<=0||now>F.end){F.cleanup();return endFight(false)}}
+  // player
+  const mv=(F.keys.R?1:0)-(F.keys.L?1:0);p.vx+=((mv*70)-p.vx)*Math.min(1,dt*12);if(mv)p.dir=mv;p.vy+=440*dt;const oy=p.y;p.x=Math.max(5,Math.min(W-5,p.x+p.vx*dt));p.y+=p.vy*dt;p.on=false;
+  for(const L of PL){if(p.vy>=0&&oy<=L.y+.5&&p.y>=L.y&&p.x>L.x-3&&p.x<L.x+L.w+3){p.y=L.y;p.vy=0;p.on=true}}
+  p.atk=Math.max(0,p.atk-dt);p.acd-=dt;p.bcd-=dt;p.inv=Math.max(0,p.inv-dt);
+  if(wl('lance')){p.lt+=dt;if(p.lt>=1){p.lt=0;if(Math.hypot(p.x-b.x,p.y-10-b.y)<80)dmgBoss(1+.6*wl('lance'),'','#c39cf0')}}
+  // boss AI
+  b.t+=dt;b.hit=Math.max(0,(b.hit||0)-dt);const fast=1+.15*(S.asc||0)+(F.hp<F.max/2?.3:0);
+  if(b.st==='fly'){const tx=80+Math.sin(b.t*.7)*52,ty=FL-150+Math.sin(b.t*1.6)*14;b.x+=(tx-b.x)*Math.min(1,dt*3);b.y+=(ty-b.y)*Math.min(1,dt*3);
+   b.orbT-=dt*fast;if(b.orbT<=0){b.orbT=1.7;const a=Math.atan2(p.y-10-b.y,p.x-b.x);F.shots.push({x:b.x,y:b.y,vx:Math.cos(a)*72,vy:Math.sin(a)*72});tone(700,.08,'sine',.04,.6)}
+   b.shT-=dt;if(b.shT<=0&&!b.shield){b.shield=2.2;b.shT=9}
+   b.slamT-=dt*fast;if(b.slamT<=0){b.st='slam';b.slamT=8}}
+  else if(b.st==='slam'){b.y+=260*dt;if(b.y>=FL-17){b.y=FL-17;b.st='ground';b.stT=2.6;F.shake=6;SFX.collapse();F.waves.push({x:b.x-14,v:-95},{x:b.x+14,v:95})}}
+  else if(b.st==='ground'){b.stT-=dt;if(b.stT<=0)b.st='rise'}
+  else if(b.st==='rise'){b.y-=120*dt;if(b.y<=FL-150)b.st='fly'}
+  if(b.shield>0)b.shield=Math.max(0,b.shield-dt);
+  for(const s of F.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;if(Math.hypot(s.x-p.x,s.y-(p.y-6))<7){s.dead=1;hurt()}if(s.x<-5||s.x>W+5||s.y>H+5||s.y<-5)s.dead=1}F.shots=F.shots.filter(s=>!s.dead);
+  for(const w of F.waves){w.x+=w.v*dt;if(p.y>=FL-1&&Math.abs(w.x-p.x)<5)hurt();if(w.x<-10||w.x>W+10)w.dead=1}F.waves=F.waves.filter(w=>!w.dead);
+  for(const bo of F.bombs){bo.vy+=380*dt;bo.x+=bo.vx*dt;bo.y+=bo.vy*dt;const near=Math.hypot(bo.x-b.x,bo.y-b.y)<20;if(near||bo.y>=FL){bo.dead=1;F.fx.push({t:'boom',x:bo.x,y:bo.y,l:.4});F.shake=5;SFX.collapse();if(Math.hypot(bo.x-b.x,bo.y-b.y)<30)dmgBoss(5+3*wl('dyn'),'BOOM ','#f2c14e')}}F.bombs=F.bombs.filter(o=>!o.dead);
+  for(const e of F.fx){e.l-=dt;if(e.t==='txt')e.y-=20*dt}F.fx=F.fx.filter(e=>e.l>0);
+  // draw
+  x.save();if(F.shake>0){x.translate(rnd(-F.shake,F.shake)|0,rnd(-F.shake,F.shake)|0);F.shake=Math.max(0,F.shake-dt*20)}
+  x.drawImage(bg,0,0);x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,W,H);
+  const rk=SHAFTS[6].rock;for(const L of PL){x.fillStyle='#1a1210';x.fillRect(L.x,L.y,L.w,L===PL[0]?12:6);x.fillStyle=rk[3];x.fillRect(L.x,L.y,L.w,2);x.fillStyle=rk[2];x.fillRect(L.x,L.y+2,L.w,L===PL[0]?10:3)}
+  for(const w of F.waves){x.fillStyle='#e8735a';x.fillRect(w.x-3,FL-5,6,5);x.fillStyle='#fff2b0';x.fillRect(w.x-1,FL-3,2,3)}
+  // boss
+  if(b.st==='ground'&&Math.floor(b.t*6)%2){x.fillStyle='rgba(242,193,78,.35)';x.fillRect(b.x-22,b.y-22,44,44)}
+  const bob=b.st==='fly'?Math.sin(b.t*8)*1:0;x.drawImage(bsp,Math.round(b.x-20),Math.round(b.y-20+bob),40,40);
+  if(b.hit>0){x.fillStyle='rgba(255,255,255,.6)';x.fillRect(b.x-18,b.y-18,36,36)}
+  if(b.shield>0){x.strokeStyle=Math.floor(b.t*10)%2?'#c39cf0':'#fff';x.lineWidth=2;x.strokeRect(b.x-24,b.y-24,48,48)}
+  for(const s of F.shots){x.fillStyle=hueHex('#9a6bd6',reg().hue);x.fillRect(s.x-3,s.y-3,6,6);x.fillStyle='#fff';x.fillRect(s.x-1,s.y-1,2,2)}
+  for(const bo of F.bombs){x.fillStyle='#1a1210';x.fillRect(bo.x-3,bo.y-3,6,6);x.fillStyle='#b8432f';x.fillRect(bo.x-2,bo.y-2,4,4);x.fillStyle='#f2c14e';x.fillRect(bo.x,bo.y-5,1,2)}
+  // player
+  if(!(p.inv>0&&Math.floor(p.inv*12)%2)){const px=Math.round(p.x),y=Math.round(p.y)-12,d=p.dir,run=Math.abs(p.vx)>10&&p.on,fr=Math.floor(nw/90)%2;
+   x.fillStyle='#1a1210';x.fillRect(px-4,y-1,9,13);x.fillStyle='#f2c14e';x.fillRect(px-3,y,7,3);x.fillStyle='#fff2b0';x.fillRect(d>0?px+3:px-3,y+1,1,1);
+   x.fillStyle='#e0a878';x.fillRect(px-2,y+3,5,3);x.fillStyle='#1a1210';x.fillRect(d>0?px+1:px-1,y+4,1,1);
+   x.fillStyle='#d9822b';x.fillRect(px-3,y+6,7,3);x.fillStyle='#f4e9d0';x.fillRect(px-3,y+7,7,1);
+   x.fillStyle='#35609a';if(!p.on){x.fillRect(px-3,y+9,3,2);x.fillRect(px+1,y+8,3,2)}else if(run&&fr){x.fillRect(px-3,y+9,2,3);x.fillRect(px+1,y+9,1,3)}else if(run){x.fillRect(px-2,y+9,1,3);x.fillRect(px+1,y+9,2,3)}else{x.fillRect(px-3,y+9,3,3);x.fillRect(px+1,y+9,3,3)}
+   if(p.atk>0){x.fillStyle='#9a7048';x.fillRect(d>0?px+3:px-11,y+6,9,1);x.fillStyle='#c3cbd0';x.fillRect(d>0?px+11:px-12,y+2,2,8);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(d>0?px+5:px-15,y-2,10,14)}
+   else{x.fillStyle='#9a7048';x.fillRect(d>0?px-4:px+4,y+2,1,6);x.fillStyle='#c3cbd0';x.fillRect(d>0?px-6:px+3,y+1,4,1)}
+   if(wl('lance')){const a=nw/300;x.fillStyle='#c39cf0';x.fillRect(px+Math.cos(a)*10-1,y+4+Math.sin(a)*6-1,3,3)}}
+  for(const e of F.fx){if(e.t==='boom'){x.strokeStyle='#f2c14e';x.lineWidth=2;const r=(.4-e.l)*70+4;x.strokeRect(e.x-r,e.y-r,r*2,r*2)}else{x.font='bold 7px monospace';x.textAlign='center';x.fillStyle='#000';x.fillText(e.s,e.x+1,e.y+1);x.fillStyle=e.c;x.fillText(e.s,e.x,e.y)}}
+  x.restore();
+  $('fhp').style.width=Math.max(0,F.hp/F.max*100)+'%';$('ft').textContent=Math.max(0,Math.ceil((F.end-now)/1000))+'s';$('php').innerHTML='♥'.repeat(Math.max(0,p.hp))+'<i>'+'♥'.repeat(Math.max(0,p.max-p.hp))+'</i>';
+  const tb=f.querySelector('.fbo');if(tb)tb.textContent=p.bcd>0?Math.ceil(p.bcd)+'s':'TNT';
+  requestAnimationFrame(loop)})();SFX.over()}
+function fightTick(){}
+
 function hitHeart(e){const F=R.fight;if(!F)return;if(F.shield&&!wl('plasma')){SFX.miss();flt(e,'SHIELD','#c39cf0');return}const t=tapDmg();if(t.c)flt(e,'CRIT!','#f2c14e');F.hp-=(t.d+.25*S.relics.drone+.5*rl('boss'))*(F.shield?.4+.05*wl('plasma'):1);SFX.crack();parts(e,'#c39cf0',4);const h=$('fight').querySelector('.heart');h.classList.remove('hit');void h.offsetWidth;h.classList.add('hit');if(F.hp<=0)endFight(true)}
-function fightTick(){const F=R.fight;if(!F)return;const now=Date.now();if(now>F.end)return endFight(false);
- if(!F.shield&&now>F.nextS){F.shield=now+1800}if(F.shield&&now>F.shield){F.shield=0;F.nextS=now+rnd(4500,7000)}
- $('fhp').style.width=Math.max(0,F.hp/F.max*100)+'%';$('ft').textContent=Math.ceil((F.end-now)/1000)+'s';$('fs').textContent=F.shield?'SHIELD! WAIT...':'TAP THE HEART!';$('fight').classList.toggle('sh',!!F.shield)}
-function endFight(win){const f=$('fight');if(f)f.remove();R.fight=null;
+function endFight(win){if(R.fight&&R.fight.cleanup)R.fight.cleanup();const f=$('fight');if(f)f.remove();R.fight=null;
  if(!win){R.heartCd=Date.now()+60000;SFX.miss();toast('The Heart regenerates. Try again in 60s.','#b8432f');renderCore();return}
  SFX.prestige();
  S.asc=(S.asc||0)+1;applyRegion();if(S.asc%REG.length)story('reg'+(S.asc%REG.length));S.shafts=freshShafts();S.cash=2000;S.runEarned=0;S.expLvl=1;S.exp=null;S.runStart=Date.now();if(sk('deep')){S.shafts[1].u=true;S.cash=1e5}R.anoms=[];R.boss=null;
  if(!S.story.finale)story('finale');toast((S.lang==='de'?'NEUES GEBIET: ':'NEW REGION: ')+regName()+' · x'+fmt(Math.pow(3,S.asc))+(S.lang==='de'?' Einkommen':' income'),'#c39cf0');
  save();cutscene('win',()=>setTab('mine'))}
 function heartPanel(){if(!heartOK())return`<div class="panel" style="text-align:center;opacity:.6"><div class="h2">${regBoss()}</div><p class="dim sm" style="margin-top:6px">Something waits below the last city...</p></div>`;
- const cd=(R.heartCd||0)>Date.now();return`<div class="panel" style="text-align:center;border-color:#5e3a96"><div class="h2" style="color:#c39cf0">${regBoss()}</div><p class="dim sm" style="margin:6px 0;line-height:1.5">Defeat the Heart: 40 seconds, ${heartHP()} hits, watch its shield. Win to ASCEND: the run restarts, but all income is x3 forever (now x${fmt(Math.pow(3,S.asc||0))}). Shafts get pricier each tier.</p><button class="btn pu" data-a="fight" ${cd?'disabled':''}>${cd?'Regenerating...':'Challenge · Tier '+((S.asc||0)+1)}</button></div>`}
+ const cd=(R.heartCd||0)>Date.now();return`<div class="panel" style="text-align:center;border-color:#5e3a96"><div class="h2" style="color:#c39cf0">${regBoss()}</div><p class="dim sm" style="margin:6px 0;line-height:1.5">Fight it in the arena: 90 seconds, run, jump and swing your pickaxe. Dodge orbs and shockwaves, hit it hard while it lies on the ground. Win to ASCEND: the run restarts, but all income is x3 forever (now x${fmt(Math.pow(3,S.asc||0))}). Shafts get pricier each tier.</p><button class="btn pu" data-a="fight" ${cd?'disabled':''}>${cd?'Regenerating...':'Challenge · Tier '+((S.asc||0)+1)}</button></div>`}
 function recPanel(){const r=S.rec||{};return`<div class="panel"><div class="h2">Records</div>
  <div class="stat"><span>BEST COMBO</span><b>x${S.stats.maxCombo}</b></div><div class="stat"><span>FASTEST CORE COLLAPSE</span><b>${r.fastCol?fmtT(r.fastCol):'-'}</b></div>
  <div class="stat"><span>BIGGEST DIG</span><b>$${fmt(r.bigDig||0)}</b></div><div class="stat"><span>PEAK INCOME</span><b>$${fmt(r.maxInc||0)}/s</b></div>
@@ -934,7 +1007,7 @@ const DERX=[[/^Refill Sonar · (\d+) Gems$/,'Sonar auffüllen · $1 Gems'],[/^Ne
  [/^(.+) overheated\. Venting 4s\.$/,'$1 überhitzt. Kühlt 4s ab.'],[/^Breakthrough! (.+) is online$/,'Durchbruch! $1 ist in Betrieb'],[/^Crafted (.+) \(Lv (\d+)\)$/,'$1 hergestellt (Lv $2)'],[/^Research started: (.+)$/,'Forschung gestartet: $1'],[/^Research complete: (.+)$/,'Forschung fertig: $1'],[/^Skill unlocked: (.+)$/,'Skill freigeschaltet: $1'],[/^ACHIEVEMENT: (.+) \(\+2% income\)$/,'ERFOLG: $1 (+2% Einkommen)'],
  [/^Foreman hired for (.+)!$/,'Vorarbeiter für $1 eingestellt!'],[/^Foreman trained to Lv (\d+)$/,'Vorarbeiter auf Lv $1 trainiert'],[/^ROCK GOLEM blocks the (.+)! Tap it fast!$/,'FELSGOLEM blockiert $1! Schnell antippen!'],[/^Golem smashed! (.*)$/,'Golem zerschlagen! $1'],[/^Need (\d+) gems\. Crack crystals or dig\.$/,'Du brauchst $1 Gems. Knack Kristalle oder grab.'],
  [/^Land (\d+) PERFECT pulses$/,'Lande $1 PERFEKTE Pulses'],[/^Crack (\d+) crystals$/,'Knacke $1 Kristalle'],[/^Extract (\d+) digs$/,'Berge $1 Grabungen'],[/^Smash (\d+) Rock Golems$/,'Zerschlage $1 Felsgolems'],[/^Buy (\d+) upgrades$/,'Kaufe $1 Upgrades'],[/^Reach a x(\d+) combo$/,'Erreiche eine x$1 Combo'],[/^Open (\d+) treasure chests$/,'Öffne $1 Schatztruhen'],
- [/^Extracted: (.*)$/,'Geborgen: $1'],[/^Scanner reaches Layer (\d+) — richer loot, more gas$/,'Scanner erreicht Ebene $1: mehr Beute, mehr Gas'],[/^Reactor expanded to (\d+) cells$/,'Reaktor auf $1 Zellen erweitert'],[/^(.+) FRENZY: x3 value for 15s$/,'$1 RAUSCH: x3 Wert für 15s'],[/^(\d+) FREE \/ (\d+)$/,'$1 FREI / $2'],[/^Deep Scan · L(\d+)$/,'Tiefenscan · E$1'],[/^Challenge · Tier (\d+)$/,'Herausfordern · Stufe $1'],[/^ABYSS TIER (\d+) CLEARED! (.*)$/,'ABGRUND-STUFE $1 GESCHAFFT! $2'],[/^THE HEART · ABYSS TIER (\d+)$/,'DAS HERZ · ABGRUND-STUFE $1'],[/^Defeat the Heart: 40 seconds, (\d+) hits, watch its shield\. Win to ASCEND: the run restarts, but all income is x3 forever \(now x(\S+)\)\. Shafts get pricier each tier\.$/,'Besiege den Boss: 40 Sekunden, $1 Treffer, achte auf das Schild. Ein Sieg bringt dich ins NÄCHSTE GEBIET: Neustart, aber alles Einkommen x3 für immer (jetzt x$2). Schächte werden teurer.'],[/^Challenge · Tier (\d+)$/,'Herausfordern · Rebirth $1'],[/^ORE VALUE x(\S+) · NEW GAUGE · MORE ANOMALIES$/,'ERZWERT x$1 · NEUE ANZEIGE · MEHR KRISTALLE'],[/^DEPTH -(\S+)$/,'TIEFE -$1'],[/^TUTORIAL (\d+)\/(\d+)$/,'TUTORIAL $1/$2'],[/^Sound: (On|Off)$/,m=>m.includes('On')?'Sound: An':'Sound: Aus'],[/^Music: (On|Off)$/,m=>m.includes('On')?'Musik: An':'Musik: Aus'],[/^NO FOREMAN$/,'KEIN VORARBEITER'],[/^· hire one to auto-pulse$/,'· stell einen ein, er pulst automatisch'],[/^FOREMAN LV(\d+)$/,'VORARBEITER LV$1']];
+ [/^Extracted: (.*)$/,'Geborgen: $1'],[/^Scanner reaches Layer (\d+) — richer loot, more gas$/,'Scanner erreicht Ebene $1: mehr Beute, mehr Gas'],[/^Reactor expanded to (\d+) cells$/,'Reaktor auf $1 Zellen erweitert'],[/^(.+) FRENZY: x3 value for 15s$/,'$1 RAUSCH: x3 Wert für 15s'],[/^(\d+) FREE \/ (\d+)$/,'$1 FREI / $2'],[/^Deep Scan · L(\d+)$/,'Tiefenscan · E$1'],[/^Challenge · Tier (\d+)$/,'Herausfordern · Stufe $1'],[/^ABYSS TIER (\d+) CLEARED! (.*)$/,'ABGRUND-STUFE $1 GESCHAFFT! $2'],[/^THE HEART · ABYSS TIER (\d+)$/,'DAS HERZ · ABGRUND-STUFE $1'],[/^Fight it in the arena: .* \(now x(\S+)\)\. Shafts get pricier each tier\.$/,'Kämpfe in der Arena: 90 Sekunden, lauf, spring und schlag mit der Spitzhacke zu. Weiche Kugeln und Schockwellen aus, schlag hart zu, wenn er am Boden liegt. Ein Sieg bringt dich ins NÄCHSTE GEBIET: Neustart, aber alles Einkommen x3 für immer (jetzt x$1). Schächte werden teurer.'],[/^Challenge · Tier (\d+)$/,'Herausfordern · Rebirth $1'],[/^ORE VALUE x(\S+) · NEW GAUGE · MORE ANOMALIES$/,'ERZWERT x$1 · NEUE ANZEIGE · MEHR KRISTALLE'],[/^DEPTH -(\S+)$/,'TIEFE -$1'],[/^TUTORIAL (\d+)\/(\d+)$/,'TUTORIAL $1/$2'],[/^Sound: (On|Off)$/,m=>m.includes('On')?'Sound: An':'Sound: Aus'],[/^Music: (On|Off)$/,m=>m.includes('On')?'Musik: An':'Musik: Aus'],[/^NO FOREMAN$/,'KEIN VORARBEITER'],[/^· hire one to auto-pulse$/,'· stell einen ein, er pulst automatisch'],[/^FOREMAN LV(\d+)$/,'VORARBEITER LV$1']];
 function tr(t){if(S.lang!=='de'||!t)return t;const k=t.trim();if(DE[k]!==undefined)return t.replace(k,DE[k]);for(const [re,to] of DERX)if(re.test(k))return t.replace(k,k.replace(re,to));return t}
 function trNode(n){if(S.lang!=='de')return;if(n.nodeType===3){const p=n.parentNode;if(!p||p.nodeName==='TEXTAREA'||p.id==='dt')return;const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}else if(n.nodeType===1&&n.nodeName!=='TEXTAREA'){for(const c of n.childNodes)trNode(c)}}
 new MutationObserver(ms=>{if(S.lang!=='de')return;for(const m of ms){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trNode)}}).observe(document.body,{subtree:true,childList:true,characterData:true});
